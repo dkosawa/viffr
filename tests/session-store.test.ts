@@ -26,17 +26,17 @@ test('aborted session responses cannot replace newer data after a view resubscri
   second.resolve(list); await store.refresh(); assert.equal(store.snapshot().rootPath, list.rootPath);
   closeNext();
 });
-test('views without graphs keep one snapshot until something other than telemetry changes', async () => {
+test('views keep one snapshot until something other than a clock changes', async () => {
+  // An older connected host still sends measurements with every poll.
   const terminal = (cpuPercent: number, activity: 'output' | 'quiet', observedAt: number) => ({ id: 't', runtimeId: 'r', workspaceId: 'w', sessionId: 's', name: 'Shell', profile: 'shell', state: 'running', createdAt: '',
     activity: { state: activity, source: 'output', observedAt, lastOutputAt: observedAt },
-    telemetry: { samples: [{ at: observedAt, cpuPercent, memoryBytes: 1, tokens: null }], tokenReason: '' } }) as SessionList['terminals'][number];
+    telemetry: { samples: [{ at: observedAt, cpuPercent }] } }) as SessionList['terminals'][number];
   const responses = [terminal(1, 'output', 1), terminal(2, 'output', 2), terminal(3, 'quiet', 3)];
   const store = new SessionStore(async () => ({ ...list, terminals: [responses.shift()!] }), () => true);
-  await store.refresh(); const first = store.quietSnapshot();
-  assert.equal(first.terminals[0]!.telemetry, undefined);
+  await store.refresh(); const first = store.snapshot();
+  assert.equal('telemetry' in first.terminals[0]!, false);
   await store.refresh();
-  assert.notEqual(store.snapshot().terminals[0]!.telemetry, undefined, 'Graphs still receive every sample');
-  assert.equal(store.quietSnapshot(), first, 'New samples and activity clocks alone do not change the snapshot');
+  assert.equal(store.snapshot(), first, 'Measurements and activity clocks alone do not change the snapshot');
   await store.refresh();
-  assert.notEqual(store.quietSnapshot(), first); assert.equal(store.quietSnapshot().terminals[0]!.activity?.state, 'quiet');
+  assert.notEqual(store.snapshot(), first); assert.equal(store.snapshot().terminals[0]!.activity?.state, 'quiet');
 });

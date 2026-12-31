@@ -152,7 +152,7 @@ export function TerminalPreviews({ previews, workspaces, covered }: {
 }
 
 function usePreviewRecord(terminal: TerminalRecord) {
-  const sessions = useSessions(terminal.workspaceId, { telemetry: false });
+  const sessions = useSessions(terminal.workspaceId);
   const record = sessions.terminals.find(item => item.id === terminal.id && item.runtimeId === terminal.runtimeId) ?? terminal;
   return { ...sessions, record };
 }

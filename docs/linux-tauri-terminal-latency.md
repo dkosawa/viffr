@@ -85,7 +85,7 @@ Changes:
   last second) coalesce output to at most ~8 writes/s. Focused or typing
   terminals write immediately. A resize flushes buffered output, and a
   snapshot discards it.
-- The session poll's `quietSnapshot` omits telemetry and activity clocks, so
+- The session poll's snapshot omits activity clocks, so
   the workspace view re-renders only when terminal state really changes.
   Workspace and machine polls keep identical results. Whole-app renders went
   from about one per second to about one per 10 s.

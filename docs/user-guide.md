@@ -17,9 +17,6 @@ How Viffr behaves day to day. For installation, see the [README](../README.md).
   previews available from the dashboard. Terminals starts expanded; Files,
   Repos and Shares start collapsed. Shares is marked Planned until file sharing
   is implemented.
-  Each terminal type chooses its CPU, memory and token graphs; hover or
-  focus a graph to inspect values. Linux CPU/memory are measured; token telemetry
-  is currently unavailable. See [measurement details](terminal-telemetry.md).
 - On phones, swipe between workspace cards or tap **Browse** to see the
   stack. Tap a terminal or app to open a full-screen preview, or tap
   **Launch app** on the card to start a new terminal, open a workspace

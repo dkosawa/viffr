@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { builtInTerminals, TERMINAL_PROFILES, isAiTerminalType, MAX_STARTUP_INPUT, defaultTerminalGraphs, formatArguments, parseArguments, parseTerminalType, terminalGraphs } from '../../../../packages/sessions/index.ts';
+import { builtInTerminals, TERMINAL_PROFILES, isAiTerminalType, MAX_STARTUP_INPUT, formatArguments, parseArguments, parseTerminalType } from '../../../../packages/sessions/index.ts';
 import type { TerminalProfile, TerminalType, TerminalTypeView } from '../../../../packages/sessions/index.ts';
 import { TerminalIcon } from './TerminalIcon.tsx';
 import { useTerminalTypes } from './useTerminalTypes.ts';
@@ -15,9 +15,7 @@ function newId(name: string, taken: readonly TerminalType[]) {
   while (taken.some(type => type.id === id)) id = `${base}-${suffix++}`;
   return id;
 }
-const blank = (): TerminalType => ({ id: '', name: '', command: '', args: [], profile: 'shell', icon: { kind: 'glyph', glyph: 'shell' }, startupInput: '', submitStartupInput: true, graphs: defaultTerminalGraphs() });
-const graphOptions = [['cpu', 'CPU'], ['memory', 'Memory'], ['tokens', 'AI tokens']] as const;
-const graphSummary = (type: TerminalType) => { const shown = graphOptions.filter(([key]) => terminalGraphs(type)[key]).map(([, title]) => title); return shown.length ? shown.join(', ') : 'no graphs'; };
+const blank = (): TerminalType => ({ id: '', name: '', command: '', args: [], profile: 'shell', icon: { kind: 'glyph', glyph: 'shell' }, startupInput: '', submitStartupInput: true });
 
 /** Terminal types belong to a host and are shared by every workspace on it. `null` edits this computer's host. */
 export function TerminalTypesSettings({ workspaceId }: { workspaceId: string | null }) {
@@ -48,7 +46,7 @@ export function TerminalTypesSettings({ workspaceId }: { workspaceId: string | n
       <TerminalIcon profile={type.profile} icon={type.icon} label={type.name}/>
       <span className="terminal-type-copy"><strong>{type.name}</strong>
         <small title={type.reason}>{type.command ? [type.command, formatArguments(type.args)].filter(Boolean).join(' ') : `Default shell${type.resolvedCommand ? ` (${type.resolvedCommand.split(/[\\/]/).at(-1)})` : ''}${type.args.length ? ` ${formatArguments(type.args)}` : ''}`}
-          {!type.available && ' · not found on this host'}{type.startupInput && ' · startup prompt'}{` · ${graphSummary(type)}`}</small></span>
+          {!type.available && ' · not found on this host'}{type.startupInput && ' · startup prompt'}</small></span>
       <span className="terminal-type-actions">
         <button type="button" aria-label={`Move ${type.name} up`} title="Move up" disabled={busy || types.unsupported || index === 0} onClick={() => { const next = list.map(strip); [next[index - 1], next[index]] = [next[index]!, next[index - 1]!]; void replace(next); }}>↑</button>
         <button type="button" aria-label={`Move ${type.name} down`} title="Move down" disabled={busy || types.unsupported || index === list.length - 1} onClick={() => { const next = list.map(strip); [next[index], next[index + 1]] = [next[index + 1]!, next[index]!]; void replace(next); }}>↓</button>
@@ -69,7 +67,7 @@ export function TerminalTypesSettings({ workspaceId }: { workspaceId: string | n
 function TerminalTypeEditor({ initial, isNew, busy, error, onSave, onCancel }: {
   initial: TerminalType; isNew: boolean; busy: boolean; error: string; onSave: (type: TerminalType) => Promise<void>; onCancel: () => void;
 }) {
-  const [type, setType] = useState<TerminalType>(() => ({ ...initial, graphs: terminalGraphs(initial) })), [argsLine, setArgsLine] = useState(formatArguments(initial.args)), [problem, setProblem] = useState('');
+  const [type, setType] = useState(initial), [argsLine, setArgsLine] = useState(formatArguments(initial.args)), [problem, setProblem] = useState('');
   const set = (change: Partial<TerminalType>) => { setType(current => ({ ...current, ...change })); setProblem(''); };
   return <form className="terminal-type-editor" onSubmit={event => {
     event.preventDefault();
@@ -88,10 +86,6 @@ function TerminalTypeEditor({ initial, isNew, busy, error, onSave, onCancel }: {
     <p className="field-help">Which AI console to read for <em>Working</em>, <em>Needs input</em> and last prompts. Choose None for shells and other programs.</p>
     <label className="checkbox"><input type="checkbox" checked={isAiTerminalType(type)} disabled={busy || !type.command.trim()} onChange={event => set({ aiConsole: event.target.checked })}/><span>AI console — allow special agents</span></label>
     <p className="field-help">Enable for custom AI tools that accept pasted prompts. Activity detection can remain None.</p>
-    <fieldset className="graph-choice" disabled={busy}><legend>Dashboard graphs</legend>
-      {graphOptions.map(([key, title]) => <label key={key} className="checkbox"><input type="checkbox" checked={type.graphs![key]} onChange={event => set({ graphs: { ...type.graphs!, [key]: event.target.checked } })}/><span>{title}</span></label>)}
-    </fieldset>
-    <p className="field-help">Shown under each of this type’s terminals on dashboard cards. CPU and memory need a Linux host. AI token counts appear only when the provider reports them reliably; no current CLI does.</p>
     <label className="stacked"><span>Startup prompt <small>Optional</small></span>
       <textarea rows={4} maxLength={MAX_STARTUP_INPUT} value={type.startupInput} disabled={busy} onChange={event => set({ startupInput: event.target.value })}
         placeholder="Typed into the terminal once the program is ready, e.g. “Read AGENTS.md and summarize the open tasks.”"/></label>

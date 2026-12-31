@@ -33,7 +33,7 @@ function status(resourceId: string, sessions: Sessions | undefined): AppStatus |
 }
 
 function DashboardStatus({ workspace }: { workspace: DashboardWorkspace }) {
-  const { terminals, error, loading } = useSessions(workspace.id, { telemetry: false });
+  const { terminals, error, loading } = useSessions(workspace.id);
   return <WorkspaceActivity terminals={terminals} offline={!!error} loading={loading}/>;
 }
 

@@ -23,4 +23,3 @@ and desktop apps. [Platform support](platforms.md) says what has been tested whe
 - Staging, committing and other Git write actions
 - Editor drafts that follow you between devices
 - Separate saved layouts for each device
-- Token usage graphs for AI terminals

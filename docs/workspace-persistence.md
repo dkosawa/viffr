@@ -71,7 +71,7 @@ or database-style multi-file transactions. Do not run two hosts against the same
 data directory; the existing host ownership lock enforces this.
 
 Editor drafts, cursor/scroll recovery, sidebar width/collapse preferences,
-resource section expansion, telemetry visibility, and the current tab's selected
+resource section expansion, and the current tab's selected
 workspace remain browser-local. Saved host window layouts do not migrate drafts
 or make them available on other devices. Keep the original browser/profile until
 unsaved documents have been saved. Host-stored files, Notes and repository links

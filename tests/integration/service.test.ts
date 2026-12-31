@@ -207,16 +207,6 @@ test('release-to-development handoff preserves a live terminal and manages its o
         await delay(100);
       }
       assert.equal(survived, true, 'Rust work must finish across a full service stop/start');
-      let measured = false;
-      for (let i = 0; i < 60; i++) {
-        const list = await api<{ terminals: TerminalRecord[] }>('/api/sessions?workspaceId=workspace-1');
-        if (list.terminals.every(item => {
-          const sample = item.telemetry?.samples.at(-1);
-          return sample && sample.cpuPercent !== null && sample.memoryBytes !== null && sample.memoryBytes > 0 && sample.tokens === null;
-        })) { measured = true; break; }
-        await delay(100);
-      }
-      assert.equal(measured, true, 'Both legacy and Rust terminals must expose measured resources after host handoff');
       assert.match((await api<TerminalUpdate>(`${prefix}/read?workspaceId=workspace-1&client=client-1&after=-1`)).snapshot ?? '', /MODE_SURVIVED/);
       const killed = rustTerminal;
       const killPath = `${rustPrefix}/kill?workspaceId=workspace-1`;

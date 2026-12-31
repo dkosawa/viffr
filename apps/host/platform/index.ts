@@ -28,10 +28,8 @@ export function createPrivateFile(path: string, contents: string, root = runtime
 }
 export { prepareNativeDependencies } from "./native.ts";
 export { runtimeSelection, verifyRustRuntime, trustedRustExecutable } from "./runtime.ts";
-export { createResourceSampler } from './resources.ts';
 export { managedSshCapability, openSshTunnel } from './ssh.ts';
 export type { SshTunnel } from './ssh.ts';
-export type { ResourceTarget, ResourceSnapshot, ProcessResource } from './resources.ts';
 export type { Command, HostPlatform, PlatformCapabilities, RuntimeSelection } from "./types.ts";
 
 function requireCapability(capability: Capability) {

@@ -19,7 +19,6 @@ Windows browser can connect to a Linux host without a native Mac/Windows host.
 | Host shell/PTY and keeper adapter | Implemented; development platform | POSIX implementation; native verification pending | Opt-in Rust ConPTY preview |
 | Private keeper communication | Existing Unix socket, unchanged | Unix socket; native verification pending | Private authenticated named pipes |
 | Verified process-tree cleanup | Existing `/proc` implementation | Unavailable | Verified Job Object cleanup |
-| Terminal CPU and resident memory | Read-only `/proc` sampler | Reports unavailable | Rust process sampler |
 | CI unit checks and web build | Configured | Configured | Configured |
 | CI native host integration | Configured | Configured; cleanup tests skipped | Native runtime, host, lifecycle and files |
 

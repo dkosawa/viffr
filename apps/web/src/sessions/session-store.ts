@@ -2,15 +2,18 @@ import type { SessionList } from '../../../../packages/sessions/index.ts';
 
 interface Snapshot extends SessionList { error: string | null; loading: boolean }
 
-/** Drops what changes on every poll (telemetry, activity clocks) so views without graphs can skip re-rendering. */
-export function withoutTelemetry(state: Snapshot): Snapshot {
-  return { ...state, terminals: state.terminals.map(({ telemetry: _telemetry, activity, ...terminal }) =>
-    activity ? { ...terminal, activity: { state: activity.state, source: activity.source, observedAt: 0, ...(activity.request ? { request: activity.request } : {}) } } : terminal) };
+/** Drops what changes on every poll, so views re-render only when something they show changes.
+ * Connected hosts from before 2027 also send resource measurements that nothing displays. */
+function withoutClocks(state: Snapshot): Snapshot {
+  return { ...state, terminals: state.terminals.map(record => {
+    const { telemetry: _telemetry, activity, ...terminal } = record as typeof record & { telemetry?: unknown };
+    return activity ? { ...terminal, activity: { state: activity.state, source: activity.source, observedAt: 0, ...(activity.request ? { request: activity.request } : {}) } } : terminal;
+  }) };
 }
 /** Cards and terminal previews share one refresh, including when navigating between them. */
 export class SessionStore {
   private state: Snapshot = { sessions: [], terminals: [], rootPath: '', error: null, loading: true };
-  private quiet: { source: Snapshot; state: Snapshot; key: string } | undefined;
+  private stable: { source: Snapshot; state: Snapshot; key: string } | undefined;
   private listeners = new Set<() => void>();
   private timer?: ReturnType<typeof setInterval>;
   private controller?: AbortController;
@@ -20,13 +23,12 @@ export class SessionStore {
   constructor(load: (signal: AbortSignal) => Promise<SessionList>, visible: () => boolean) {
     this.load = load; this.visible = visible;
   }
-  snapshot = () => this.state;
-  /** A stable snapshot that changes only when something other than telemetry changes. */
-  quietSnapshot = () => {
-    if (this.quiet?.source === this.state) return this.quiet.state;
-    const state = withoutTelemetry(this.state), key = JSON.stringify(state);
-    this.quiet = { source: this.state, state: this.quiet?.key === key ? this.quiet.state : state, key };
-    return this.quiet.state;
+  /** Keeps its identity until something other than a clock changes. */
+  snapshot = () => {
+    if (this.stable?.source === this.state) return this.stable.state;
+    const state = withoutClocks(this.state), key = JSON.stringify(state);
+    this.stable = { source: this.state, state: this.stable?.key === key ? this.stable.state : state, key };
+    return this.stable.state;
   };
   get subscribed() { return this.listeners.size > 0; }
   subscribe = (listener: () => void) => {

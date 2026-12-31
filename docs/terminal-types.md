@@ -94,9 +94,6 @@ command to `agy`, choose **Antigravity screen** and select the Antigravity icon.
 - **Activity detection**: which AI console the host reads for *Working*,
   *Needs input* and last prompts. Choose None for shells and other programs.
   These are screen heuristics, not provider events.
-- **Dashboard graphs**: which of CPU, memory and AI tokens appear under the
-  type's terminals on dashboard cards. Types that haven't chosen show CPU only.
-  See [terminal measurements](terminal-telemetry.md).
 - **Startup prompt**: text typed into the terminal once its program is ready,
   optionally followed by Enter. Line breaks are typed as Enter, so a shell runs
   each line and an AI CLI submits at each break.

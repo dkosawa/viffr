@@ -35,8 +35,7 @@ import type { TerminalUpdate } from '../../packages/sessions/index.ts';
 import { fileRequest, transfers } from "./files/routes.ts";
 import { receiveAttachment } from './files/attachment.ts';
 import { transferPath } from './files/transfer.ts';
-import { hostPlatform, runAgent, createResourceSampler, ensurePrivateDirectory, validatePrivateFile, createPrivateFile } from "./platform/index.ts";
-import { TerminalTelemetryHistory } from './terminal-telemetry.ts';
+import { hostPlatform, runAgent, ensurePrivateDirectory, validatePrivateFile, createPrivateFile } from "./platform/index.ts";
 import { noteRequest } from "./notes/routes.ts";
 import { viffRequest } from "./viffs/routes.ts";
 import { debateRequest } from "./debates/routes.ts";
@@ -93,25 +92,6 @@ const debates = new DebateService({
   mutate: run => { const operation = mutation.then(run); mutation = operation.then(() => {}, () => {}); return operation; },
   run: input => runAgent(input, hostPlatform.resolveExecutable),
 });
-const telemetry = new TerminalTelemetryHistory();
-const sampleResources = createResourceSampler(hostPlatform.id, hostPlatform.resolveExecutable);
-let sampling = false;
-async function sampleTelemetry() {
-  if (sampling) return;
-  sampling = true;
-  try {
-    const terminals = [...catalog.terminals];
-    const targets = terminals.flatMap(terminal => {
-      try {
-        const config = configFor(terminal), directory = join(dataRoot, 'runtimes', terminal.runtimeId);
-        if (config.version !== 1 || config.runtimeId !== terminal.runtimeId || config.directory !== directory) return [];
-        return [{ id: terminal.runtimeId, configPath: join(directory, 'config.json'), config }];
-      } catch { return []; }
-    });
-    const snapshot = await sampleResources(targets);
-    telemetry.record(catalog.terminals, snapshot, Date.now());
-  } finally { sampling = false; }
-}
 function configFor(terminal: TerminalRecord): KeeperConfig {
   const config = readJson<KeeperConfig>(join(dataRoot, "runtimes", terminal.runtimeId, "config.json"));
   if (!config) throw new Error("Runtime configuration is missing");
@@ -119,7 +99,7 @@ function configFor(terminal: TerminalRecord): KeeperConfig {
 }
 async function status(terminal: TerminalRecord): Promise<TerminalRecord> {
   terminal = { ...terminal, autoApproval: autoApprovalActive(terminal.autoApproval, Date.now()) ? terminal.autoApproval : undefined,
-    telemetry: telemetry.get(terminal.runtimeId), autoApprovalError: terminalApprovals.error(terminal.runtimeId) };
+    autoApprovalError: terminalApprovals.error(terminal.runtimeId) };
   try {
     const config = configFor(terminal);
     const result = await rpc<{ state: "running" | "exited"; exitCode?: number; screenTail?: string; lastOutputAt?: number }>(hostPlatform.runtimeEndpoint(config.directory), config.token, "/status");
@@ -578,9 +558,6 @@ try {
 }
 console.log(`Workspace host listening on 127.0.0.1:${port}. Detached terminals survive host restarts.`);
 debates.resume();
-const telemetryTimer = setInterval(() => { void sampleTelemetry().catch(() => {}); }, 1000);
-telemetryTimer.unref();
-void sampleTelemetry().catch(() => {});
 const approvalTimer = setInterval(() => {
   for (const terminal of catalog.terminals) checkApproval(terminal, `approval-${terminal.id}`, true);
 }, 1000);
@@ -602,7 +579,6 @@ export async function stopHost() {
   clearInterval(approvalTimer); clearInterval(taskTimer);
   await Promise.allSettled(approvalChecks.values());
   streams.close();
-  clearInterval(telemetryTimer);
   await connections.close();
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   await mutation;

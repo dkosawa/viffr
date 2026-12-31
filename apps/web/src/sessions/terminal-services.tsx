@@ -10,7 +10,7 @@ export const cleanupReason = (sessions: Pick<Sessions, 'terminalCleanup'>) => se
   : sessions.terminalCleanup?.reason ?? 'Waiting for host cleanup support; restart the host after updating.';
 
 function useTerminals(context: WorkspaceContext): Sessions {
-  const sessions = useSessions(context.workspace.id, { telemetry: false });
+  const sessions = useSessions(context.workspace.id);
   const { ready, close } = context;
   useEffect(() => {
     const deleted = new Set((sessions.deletedTerminalIds ?? []).map(terminalWindowId));

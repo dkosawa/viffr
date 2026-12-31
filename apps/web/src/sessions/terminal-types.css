@@ -30,10 +30,6 @@
 .icon-picker-custom input:not([type=file]){width:80px;flex:none!important}
 .icon-upload input{font-size:11px;max-width:200px}
 @media(max-width:600px){.terminal-type-list li{flex-wrap:wrap}.terminal-type-copy{flex-basis:calc(100% - 60px)}.terminal-type-actions{flex-basis:100%;justify-content:flex-end}.terminal-type-editor label{flex-wrap:wrap}.terminal-type-editor .field-help{margin-left:0}}
-.graph-choice{display:flex;flex-wrap:wrap;gap:4px 22px;margin:14px 0 4px;padding:10px 12px;border:1px solid #2c3a4b;border-radius:8px}
-.graph-choice legend{font-size:12px;color:#bcc8d7;padding:0 6px}
-.graph-choice label.checkbox{margin:0!important}
-.terminal-type-editor .graph-choice+.field-help{margin-left:0}
 
 .special-agents{margin:12px 0 22px;padding-bottom:18px;border-bottom:1px solid #2c3a4b}
 .special-agents select{width:100%}

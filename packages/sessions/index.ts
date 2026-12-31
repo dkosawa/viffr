@@ -40,14 +40,11 @@ export interface TerminalRecord {
   state: "starting" | "running" | "exited" | "unavailable";
   exitCode?: number; error?: string;
   activity?: TerminalActivity;
-  telemetry?: TerminalTelemetry;
   /** Absent for shells, before the first captured prompt, and from hosts that predate task headers. */
   task?: TerminalTask;
   autoApproval?: AutoApproval;
   autoApprovalError?: string;
 }
-export interface TerminalMetricSample { at: number; cpuPercent: number | null; memoryBytes: number | null; tokens: number | null }
-export interface TerminalTelemetry { samples: TerminalMetricSample[]; resourceReason?: string; tokenReason: string }
 export interface TerminalActivity {
   state: "working" | "attention" | "output" | "quiet" | "unknown" | "starting" | "exited" | "unavailable";
   source: "screen" | "output" | "process" | "unknown";
@@ -212,15 +209,9 @@ export interface TerminalType {
   icon: TerminalTypeIcon;
   /** Typed into the terminal once its program is ready, then optionally submitted with Enter. */
   startupInput: string; submitStartupInput: boolean;
-  /** Graphs under its terminals on dashboard cards. Absent means `defaultTerminalGraphs()`. */
-  graphs?: TerminalGraphChoice;
   /** AI console that accepts special-agent prompts; defaults to true for AI profiles. */
   aiConsole?: boolean;
 }
-export interface TerminalGraphChoice { cpu: boolean; memory: boolean; tokens: boolean }
-/** CPU only, for types that haven't chosen (including types saved before graphs were configurable). */
-export const defaultTerminalGraphs = (): TerminalGraphChoice => ({ cpu: true, memory: false, tokens: false });
-export const terminalGraphs = (type: Pick<TerminalType, "graphs"> | undefined): TerminalGraphChoice => type?.graphs ?? defaultTerminalGraphs();
 export interface TerminalTypeList { version: 1; revision: number; types: TerminalType[] }
 /** A type as a host reports it, with whether it can launch there. */
 export interface TerminalTypeView extends TerminalType { available: boolean; reason?: string; resolvedCommand?: string }
@@ -257,12 +248,9 @@ export function parseTerminalType(value: unknown): TerminalType {
   if (typeof input.submitStartupInput !== "boolean") throw new Error(`${name}: invalid startup prompt setting`);
   if (input.aiConsole !== undefined && typeof input.aiConsole !== "boolean") throw new Error(`${name}: invalid AI console setting`);
   if (input.aiConsole === true && !input.command.trim()) throw new Error(`${name}: an AI console needs a command`);
-  const graphs = input.graphs as TerminalGraphChoice | undefined | null;
-  if (graphs != null && (typeof graphs !== "object" || Object.keys(graphs).length !== 3 || ![graphs.cpu, graphs.memory, graphs.tokens].every(value => typeof value === "boolean"))) throw new Error(`${name}: invalid graph choice`);
   return { id: terminalTypeId(input.id), name, command: input.command.trim(), args: [...input.args as string[]], profile: input.profile as TerminalProfile,
     icon: terminalTypeIcon(input.icon), startupInput: input.startupInput, submitStartupInput: input.submitStartupInput,
-    ...(input.aiConsole === undefined ? {} : { aiConsole: input.aiConsole as boolean }),
-    ...(graphs == null ? {} : { graphs: { cpu: graphs.cpu, memory: graphs.memory, tokens: graphs.tokens } }) };
+    ...(input.aiConsole === undefined ? {} : { aiConsole: input.aiConsole as boolean }) };
 }
 export function parseTerminalTypes(value: unknown): TerminalType[] {
   if (!Array.isArray(value) || !value.length || value.length > MAX_TERMINAL_TYPES) throw new Error(`Keep between 1 and ${MAX_TERMINAL_TYPES} terminal types`);

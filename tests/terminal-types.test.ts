@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { defaultTerminalTypes, formatArguments, parseArguments, parseCreate, parseTerminalTypes, terminalGraphs } from '../packages/sessions/index.ts';
+import { defaultTerminalTypes, formatArguments, parseArguments, parseCreate, parseTerminalTypes } from '../packages/sessions/index.ts';
 import type { TerminalType } from '../packages/sessions/index.ts';
 import { createHostPlatform } from '../apps/host/platform/index.ts';
 import { launchType, terminalTypeViews } from '../apps/host/profiles.ts';
@@ -94,11 +94,7 @@ test('a startup prompt is typed after the timeout, never into an exited program 
   assert.equal(await sendStartupInput(busy.channel, 'go', true, busy.timing), 'busy');
   assert.deepEqual(busy.writes, []);
 });
-test('a type chooses its dashboard graphs; types saved without a choice show CPU only', () => {
-  assert.deepEqual(terminalGraphs(defaultTerminalTypes()[0]), { cpu: true, memory: false, tokens: false });
-  const chosen = parseTerminalTypes([type({ graphs: { cpu: false, memory: true, tokens: true } })])[0]!;
-  assert.deepEqual(terminalGraphs(chosen), { cpu: false, memory: true, tokens: true });
-  assert.equal('graphs' in parseTerminalTypes([type()])[0]!, false);
-  assert.throws(() => parseTerminalTypes([type({ graphs: { cpu: true } as never })]), /graph/);
-  assert.throws(() => parseTerminalTypes([type({ graphs: { cpu: true, memory: 'no', tokens: false } as never })]), /graph/);
+test('types saved with the removed dashboard graph choice still load, without it', () => {
+  const saved = { ...type(), graphs: { cpu: false, memory: true, tokens: true } };
+  assert.deepEqual(parseTerminalTypes([saved]), parseTerminalTypes([type()]));
 });

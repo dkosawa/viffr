@@ -2044,14 +2044,9 @@ test('an AI task header and dashboard line follow the prompt without resizing th
     }
   }));
 
-test('dashboard terminals show their graphs and offer the last prompt and rename', browserOptions, () =>
-  withDashboard(async ({ cdp, load, evaluate, click, until }) => {
-    await load('?taskFixture');
-    const samples = [1, 2, 3].map(i => ({ at: Date.now() + i * 1000, cpuPercent: i * 10, memoryBytes: 1e6, tokens: null }));
-    await evaluate('sessionStorage.setItem("taskFixture", ' + JSON.stringify(JSON.stringify({ telemetry: { samples, tokenReason: '' } })) + ')');
-    await until("!!document.querySelector('.terminal-graphs[aria-label^=\"Stock Scout\"] .graph-cpuPercent .graph-trace')");
-    assert.equal(await evaluate("document.querySelectorAll('.terminal-graphs .graph-memoryBytes').length"), 0, 'CPU only until a type chooses more');
-    if (process.env.VIFFR_TEST_SHOTS) writeFileSync(join(process.env.VIFFR_TEST_SHOTS, 'dashboard.png'), Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64'));
+test('dashboard terminals offer the last prompt and rename', browserOptions, () =>
+  withDashboard(async ({ load, evaluate, click, until }) => {
+    await load('');
     const menu = async item => {
       await evaluate("document.querySelector('.card-resource-item[title^=\"Stock Scout\"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 80, clientY: 120 }))");
       await until("!!document.querySelector('[role=menu]')"); await click(item);
