@@ -143,6 +143,11 @@ How Viffr behaves day to day. For installation, see the [README](../README.md).
   Each entry is a folder named after its short description, with who wrote it,
   when, and any data files. The Viff editor filters by people and AI; MCP tools
   let any AI client create, read and write entries. See [Viffs](viffs.md).
+- See what each AI session is doing. After you press Enter, a header shows a
+  shortened version of your prompt with **Working**, **Needs you** or
+  **Finished** and how long it took. Tap it for the prompt, or close it until
+  your next one. Dashboard cards show the same line. See
+  [Task headers](terminal-types.md#task-headers).
 - Ask any AI session to debate something with itself, Codex, Claude Code,
   Antigravity or Grok. Each turn and the final result go into a viff named after
   the topic. See [Debates](debates.md).

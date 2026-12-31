@@ -137,8 +137,12 @@ const extra: TerminalRecord[] = location.search.includes('multi')
   ? [{ ...terminal, id: 'claude', runtimeId: 'claude-r', name: 'Claude Code', profile: 'claude', typeId: 'claude' }] : [];
 const otherWorkspace = { ...workspace, id: 'other', name: 'Tools', theme: undefined };
 const dashboardWorkspaces = extra.length ? [workspace, otherWorkspace] : [workspace];
+const withTask = (item: TerminalRecord): TerminalRecord => {
+  const saved = item.id === 't' && location.search.includes('taskFixture') && sessionStorage.getItem('taskFixture');
+  return saved ? { ...item, ...JSON.parse(saved) } : item;
+};
 sessionApi.list = async workspaceId => ({ terminals: (workspaceId === 'other'
-  ? [{ ...terminal, name: 'Tools session', workspaceId }] : [terminal, shell, ...extra]).filter(item => !removed.has(item.id)), sessions: [], rootPath: '/fixture',
+  ? [{ ...terminal, name: 'Tools session', workspaceId }] : [terminal, shell, ...extra]).filter(item => !removed.has(item.id)).map(withTask), sessions: [], rootPath: '/fixture',
   debates: location.search.includes('debateFixture') ? JSON.parse(sessionStorage.getItem('debateFixture') ?? '[]') : undefined,
   terminalCleanup: { available: !location.search.includes('blocked'), reason: 'Cleanup unavailable' } });
 sessionApi.kill = async record => {

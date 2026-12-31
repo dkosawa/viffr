@@ -1,3 +1,5 @@
+import type { TerminalTask } from '../session-tasks/index.ts';
+
 /** How a terminal's screen is read for activity and prompts. */
 export const TERMINAL_PROFILES = ["shell", "codex", "claude", "antigravity", "grok"] as const;
 export type TerminalProfile = typeof TERMINAL_PROFILES[number];
@@ -39,6 +41,8 @@ export interface TerminalRecord {
   exitCode?: number; error?: string;
   activity?: TerminalActivity;
   telemetry?: TerminalTelemetry;
+  /** Absent for shells, before the first captured prompt, and from hosts that predate task headers. */
+  task?: TerminalTask;
   autoApproval?: AutoApproval;
   autoApprovalError?: string;
 }
@@ -57,6 +61,10 @@ const codexConfirmFooter = 'Press enter to confirm or esc to cancel';
 const codexInputHeading = /^Would you like to send input to terminal \d+\?$/;
 const isCodexHeading = (line: string | undefined) => line === codexCommandHeading || codexInputHeading.test(line ?? '');
 
+const lastRows = (screen: string, count: number) => screen.split('\n').map(line => line.trim()).filter(Boolean).slice(-count).join(' ');
+/** Codex asks about MCP tools with its own form. Report it, but never treat it as an approval Viffr may answer. */
+const codexToolQuestion = (footer: string) => /\benter to submit \| esc to cancel$/i.test(lastRows(footer, 2)) && /^\s*(?:›\s*)?\d+\. /m.test(footer);
+
 /** Screen signals are heuristics, never authoritative provider turn events. */
 export function terminalActivity(profile: TerminalProfile, state: TerminalRecord["state"], now: number,
   screenTail?: string, lastOutputAt?: number): TerminalActivity {
@@ -69,9 +77,11 @@ export function terminalActivity(profile: TerminalProfile, state: TerminalRecord
     const attention = profile === "grok" ? grokNeedsInput(screenTail) : profile === "antigravity"
       ? antigravitySetup(footer) || antigravityMenu(footer) || /^\s*(?:Approval Required|Run this command\?|Do you want to proceed\?)\s*$/im.test(footer)
       : profile === "codex"
-        ? footer.trimEnd().endsWith(codexConfirmFooter) && /^\s*↓\s*$/m.test(footer)
+        ? codexToolQuestion(footer) || footer.trimEnd().endsWith(codexConfirmFooter) && /^\s*↓\s*$/m.test(footer)
           || /(?:would you like to (?:run|allow|apply|send input)|approve|approval)/i.test(footer) && /(?:yes, proceed|yes, just this once|esc to cancel)/i.test(footer)
-        : /(?:do you want to proceed|allow this|permission)/i.test(footer) && /(?:yes|allow once|allow always)/i.test(footer);
+        // A reply can mention permission and "yes" in prose, so require an actual list of choices.
+        : /(?:do you want to proceed|allow this|permission)/i.test(footer) && /^\s*(?:❯\s*)?\d+\.\s*(?:yes|allow)\b/im.test(footer)
+          || /\benter to select\b.*\besc to cancel$/i.test(lastRows(footer, 3));
     if (attention) return { ...base, state: "attention", source: "screen" };
     // Restrict to a short footer/status line rather than searching the transcript.
     if (profile === "grok" && grokWorking(footer) || footer.split("\n").some(line => line.length < 200 && (/\besc(?:ape)?\s+(?:to\s+)?interrupt\b/i.test(line)

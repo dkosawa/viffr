@@ -25,6 +25,21 @@ Built-in types can be edited, reordered and removed like any other. **Restore
 defaults** replaces the whole list with the five built-ins. Removing or
 editing a type never affects terminals that are already running.
 
+## Task headers
+
+Terminals with an AI activity profile show the current task above the console
+and on dashboard cards. The host shortens your prompt; it isn't sent to an AI.
+
+- Prompts must be submitted with Enter through Viffr. Hidden input isn't read,
+  and a collapsed paste appears as its placeholder.
+- Short replies such as "yes" or "proceed" keep the current title and restart
+  the clock. Bare commands such as `/model` change nothing; `/clear` removes
+  the header.
+- Working, Needs you and Finished are read from the screen, so they can
+  occasionally be wrong. Finished means the AI stopped, not that it succeeded.
+- The header closes until your next prompt. Its text, up to 1,000 characters,
+  is saved with the terminal's runtime files and deleted with the terminal.
+
 ## Grok CLI
 
 Install [Grok Build](https://docs.grok.com/build/overview) on the workspace

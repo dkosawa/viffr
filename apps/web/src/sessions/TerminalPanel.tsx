@@ -38,6 +38,7 @@ import { useStableCallback } from '../ui/useStableCallback.ts';
 import { viffApi } from '../viffs/api.ts';
 import { VIFF_START_WINDOW, viffWindowId } from '../viffs/viff-windows.ts';
 import { DebateUpdates } from './DebateUpdates.tsx';
+import { SessionTaskHeader } from './SessionTask.tsx';
 import { attachSessionFiles, debatePickerLabel, sessionViff, terminalLinkPath } from './terminal-files.ts';
 import { FileTransferDialog } from '../files/FileTransfer.tsx';
 import { AttachmentSources, AttachmentTray, useSessionAttachments } from './SessionAttachments.tsx';
@@ -570,6 +571,7 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
       approval={<>{chat.open && approval}{canSwitchModel && shows('model') && <ModelButton disabled={!modelReady} pressed={picking || !!model.queued} onClick={() => model.queued ? model.stop() : void model.open()}/>}</>}
       disabled={!!copySnapshot || voiceBusy || dictationBusy || uploading} onChange={changeMode}/>}
     {model.queued && <ModelQueue state={model.queued} cancel={model.stop}/>}
+    <SessionTaskHeader key={`task-${record.runtimeId}`} terminal={record}/>
     {debates?.length ? <DebateUpdates debates={debates} open={openViff}/> : null}
     {viffError && <div className="debate-error" role="alert">{viffError} <button onClick={() => setViffError('')}>Dismiss</button></div>}
     <div className="terminal-output"><div ref={container} className="terminal-screen" inert={chat.open}

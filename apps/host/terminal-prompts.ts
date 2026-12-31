@@ -38,7 +38,8 @@ export interface PromptWriteResult { promptWarning?: string; promptChecked?: boo
 export class TerminalPrompts {
   private readonly root: string;
   private readonly queues = new Map<string, Promise<unknown>>();
-  constructor(root: string) { this.root = root; }
+  private readonly submitted: (runtimeId: string, text: string, now: number) => void;
+  constructor(root: string, submitted: TerminalPrompts["submitted"] = () => {}) { this.root = root; this.submitted = submitted; }
   private path(runtimeId: string) { return join(this.root, "runtimes", resourceId(runtimeId), "last-prompt.json"); }
   private load(runtimeId: string): SavedPrompt | null {
     const saved = readJson<SavedPrompt>(this.path(runtimeId));
@@ -81,6 +82,7 @@ export class TerminalPrompts {
     } catch { warning = "Input was sent, but the last prompt could not be captured."; }
     // Never save a candidate when the keeper rejects the write. Never retry the keystroke here.
     await input.send();
+    if (candidate && input.profile !== "shell") this.submitted(input.runtimeId, candidate.text, Date.parse(submittedAt));
     if (!warning && !repeated) {
       try {
         writeJson(this.path(input.runtimeId), { version: 1, runtimeId: input.runtimeId, lastCommandId: input.commandId,

@@ -17,7 +17,7 @@ export function visiblePrompt(profile: TerminalProfile, lines: readonly PromptLi
     const screen = lines.map(line => line.text).join("\n");
     if (antigravitySetup(screen) || antigravityMenu(screen)) return null;
   }
-  const marker = profile === "shell" ? /^(?:[^$#❯›\n]*?[$#❯›]) / : /^\s*[›❯>] /;
+  const marker = profile === "shell" ? /^(?:[^$#❯›\n]*?[$#❯›]) / : /^\s*[›❯>][ \u00a0]/; // Claude Code pads its marker with a no-break space.
   const continuation = (line: PromptLine) => line.wrapped || (profile === "shell" ? /^> /.test(line.text) : /^ {2}/.test(line.text) && !/^\s*\? for shortcuts\b/.test(line.text));
   let start = cursorRow;
   while (start > 0 && !marker.test(lines[start]!.text)) {

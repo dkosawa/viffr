@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, relative, dirname, sep } from 'node:path';
 
 const root = process.cwd();
-const allowed = { "viffr-apps": [], branding: [], contracts: [], transcription: [], documents: ['contracts'], files: [], repositories: [], notes: [], 'file-handlers': ['contracts'], 'window-state': [], 'memory-files': ['contracts'], workspaces: ['contracts'], 'workspace-state': ['workspaces', 'window-state'], connections: ['workspaces'], sessions: [], 'workspace-tools': [], appearance: [], apps: [], viffs: [] };
+const allowed = { "viffr-apps": [], branding: [], contracts: [], transcription: [], documents: ['contracts'], files: [], repositories: [], notes: [], 'file-handlers': ['contracts'], 'window-state': [], 'memory-files': ['contracts'], workspaces: ['contracts'], 'workspace-state': ['workspaces', 'window-state'], connections: ['workspaces'], 'session-tasks': [], sessions: ['session-tasks'], 'workspace-tools': [], appearance: [], apps: [], viffs: [] };
 function walk(path) {
   // apps/desktop has its own node_modules and build output; neither is project source.
   return readdirSync(path, { withFileTypes: true }).flatMap(entry => entry.isDirectory()

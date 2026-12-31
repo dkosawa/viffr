@@ -29,6 +29,7 @@ import { deleteWorkspace } from "./workspace-deletion.ts";
 import { killTerminal } from './terminal-deletion.ts';
 import { renameTerminal } from './terminal-metadata.ts';
 import { TerminalPrompts } from "./terminal-prompts.ts";
+import { TerminalTasks } from "./terminal-tasks.ts";
 import { approvalScreen, TerminalApprovals, configureAutoApproval } from './terminal-approvals.ts';
 import type { TerminalUpdate } from '../../packages/sessions/index.ts';
 import { fileRequest, transfers } from "./files/routes.ts";
@@ -69,7 +70,8 @@ const checkpointActivity = new CheckpointActivity();
 const workspaceDirectories = new WorkspaceDirectories(dataRoot);
 const workspaceState = new WorkspaceStateStore(dataRoot);
 const connections = new Connections(dataRoot, () => workspaceState.list().hostId);
-const terminalPrompts = new TerminalPrompts(dataRoot);
+const terminalTasks = new TerminalTasks(dataRoot);
+const terminalPrompts = new TerminalPrompts(dataRoot, (runtimeId, text, now) => terminalTasks.submitted(runtimeId, text, now));
 const terminalControl = new TerminalControl(terminalPrompts);
 const terminalApprovals = new TerminalApprovals(dataRoot);
 const approvalChecks = new Map<string, Promise<void>>();
@@ -123,8 +125,9 @@ async function status(terminal: TerminalRecord): Promise<TerminalRecord> {
     const result = await rpc<{ state: "running" | "exited"; exitCode?: number; screenTail?: string; lastOutputAt?: number }>(hostPlatform.runtimeEndpoint(config.directory), config.token, "/status");
     const sample = result.screenTail === undefined && result.state === "running"
       ? await checkpointActivity.read(terminal.runtimeId, join(config.directory, "state.json"), Date.now()) : result;
-    return { ...terminal, state: result.state, exitCode: result.exitCode, error: undefined,
-      activity: terminalActivity(terminal.profile, result.state, Date.now(), sample?.screenTail, sample?.lastOutputAt) };
+    const now = Date.now(), activity = terminalActivity(terminal.profile, result.state, now, sample?.screenTail, sample?.lastOutputAt);
+    return { ...terminal, state: result.state, exitCode: result.exitCode, error: undefined, activity,
+      task: terminal.profile === 'shell' ? undefined : terminalTasks.observe(terminal.runtimeId, activity, now) };
   } catch {
     const saved = readJson<{ state: string; exitCode?: number; error?: string }>(join(dataRoot, "runtimes", terminal.runtimeId, "state.json"));
     return { ...terminal, state: saved?.state === "exited" ? "exited" : "unavailable", exitCode: saved?.exitCode,
@@ -582,11 +585,21 @@ const approvalTimer = setInterval(() => {
   for (const terminal of catalog.terminals) checkApproval(terminal, `approval-${terminal.id}`, true);
 }, 1000);
 approvalTimer.unref();
+// Notice when a task finishes even while no browser is asking, so its duration is right later.
+let watchingTasks = false;
+const taskTimer = setInterval(() => {
+  if (watchingTasks) return;
+  watchingTasks = true;
+  terminalTasks.retain(new Set(catalog.terminals.map(terminal => terminal.runtimeId)));
+  void Promise.allSettled(catalog.terminals.filter(terminal => terminal.profile !== 'shell' && terminalTasks.unfinished(terminal.runtimeId)).map(status))
+    .finally(() => { watchingTasks = false; });
+}, 3000);
+taskTimer.unref();
 export async function stopHost() {
   approvalsClosing = true;
   dictation.close(); deviceSettings.close();
   await debates.close();
-  clearInterval(approvalTimer);
+  clearInterval(approvalTimer); clearInterval(taskTimer);
   await Promise.allSettled(approvalChecks.values());
   streams.close();
   clearInterval(telemetryTimer);

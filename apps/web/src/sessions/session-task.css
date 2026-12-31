@@ -1,0 +1,29 @@
+.session-task {
+  position:relative; z-index:3; flex:none; display:flex; align-items:stretch; height:36px;
+  background:var(--session-tint); border-bottom:1px solid var(--session-edge); color:#e0e9f1; font-size:13px;
+}
+.session-task>button { border:0; border-radius:0; background:transparent; color:inherit; font:inherit; cursor:pointer }
+.session-task>button:focus-visible { outline:2px solid var(--session-soft); outline-offset:-3px }
+.session-task .task-line { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:0 4px 0 12px; text-align:start }
+.session-task .task-line:hover .task-title { color:white }
+.session-task .task-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.session-task .task-close { flex:none; width:40px; padding:0; color:#c4d3e0; font-size:18px }
+.session-task .task-close:hover { color:white }
+/* Over the terminal instead of above it: opening the prompt must not reflow the console. */
+.session-task .task-details {
+  position:absolute; top:100%; inset-inline:0; max-height:min(40vh,320px); overflow:auto; padding:12px; white-space:pre-wrap; overflow-wrap:anywhere;
+  line-height:1.5; background:var(--session-tint); border-bottom:1px solid var(--session-edge); box-shadow:0 10px 24px #0008; user-select:text; -webkit-user-select:text;
+}
+.session-task .task-details[hidden] { display:none }
+.task-state { --phase:#a9bccb; flex:none; color:var(--phase); font-weight:600; white-space:nowrap }
+.task-state::before { content:""; display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:currentColor; vertical-align:1px }
+.task-state[data-phase=working] { --phase:#ffc773 }
+.task-state[data-phase=attention] { --phase:#ff9fbd }
+.task-state[data-phase=finished] { --phase:#88dfba }
+.task-time { font-weight:400; font-variant-numeric:tabular-nums }
+.dashboard .card-resource-copy .session-task-line { color:#b4c5d2 }
+.dashboard .session-task-line .task-state::before { width:5px; height:5px; margin-right:6px; vertical-align:2px }
+@media (pointer:coarse) {
+  .session-task { height:44px }
+  .session-task .task-close { width:44px }
+}

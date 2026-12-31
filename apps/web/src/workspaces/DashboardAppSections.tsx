@@ -9,6 +9,8 @@ import { appSidebarEntries } from './StandaloneAppItems.tsx';
 import type { DashboardActions } from '../apps/services.ts';
 import { workspaceApi } from './api.ts';
 import { StatusLine, WindowItemIcon } from './taskbar.tsx';
+import { SessionTaskLine } from '../sessions/SessionTask.tsx';
+import { activityLabels, activityState } from '../sessions/ActivityIndicator.tsx';
 import { DashboardTerminalActions } from '../sessions/DashboardTerminalActions.tsx';
 
 /** A workspace's saved windows, refreshed while the dashboard is visible. */
@@ -38,17 +40,21 @@ export function DashboardAppSections({ workspace, actions }: { workspace: Dashbo
   const row = (entry: typeof entries[number]) => {
     const isTerminal = entry.app.id === 'terminal';
     const terminal = isTerminal ? sessions.terminals.find(terminal => terminalWindowId(terminal.id) === entry.resourceId) : undefined;
+    const offline = !workspace.online || !!sessions.error;
+    // The task line already says working or finished. Keep the status line when it adds an approval, a timer or an error.
+    const plain = terminal?.task && !entry.status?.timer && entry.status?.text === activityLabels[activityState(terminal, offline)];
     const Actions = entry.app.windows?.ResourceActions;
     const icon = <WindowItemIcon item={entry.item} Icon={entry.app.Icon}/>;
-    const button = (anchor?: RefObject<HTMLButtonElement | null>) => <button ref={anchor} aria-haspopup={terminal ? "menu" : undefined} key={entry.resourceId} className={`card-resource-item${entry.grouped ? '' : ' card-resource-tile'}`} data-kind={entry.item.kind} data-status={entry.status?.tone} title={[entry.item.title, entry.item.detail, entry.status?.text, isTerminal ? 'Hold for dictation · Right-click for session actions' : Actions ? 'Right-click for actions' : ''].filter(Boolean).join('\n')}
+    const button = (anchor?: RefObject<HTMLButtonElement | null>) => <button ref={anchor} aria-haspopup={terminal ? "menu" : undefined} key={entry.resourceId} className={`card-resource-item${entry.grouped ? '' : ' card-resource-tile'}`} data-kind={entry.item.kind} data-status={entry.status?.tone} title={[entry.item.title, entry.item.detail, entry.status?.text, terminal?.task?.title, isTerminal ? 'Hold for dictation · Right-click for session actions' : Actions ? 'Right-click for actions' : ''].filter(Boolean).join('\n')}
       disabled={isTerminal && !terminal}
       onClick={() => terminal ? actions.openTerminal(terminal) : actions.openWindow(workspace, entry.resourceId)}>
       {entry.grouped ? icon : <span className="card-resource-emblem">{icon}</span>}
-      <span className="card-resource-copy"><strong>{entry.item.title}</strong><StatusLine status={entry.status ?? { text: entry.item.detail }}/></span>
+      <span className="card-resource-copy"><strong>{entry.item.title}</strong>{!plain && <StatusLine status={entry.status ?? { text: entry.item.detail }}/>}
+        {terminal && <SessionTaskLine terminal={terminal} offline={offline}/>}</span>
       {!entry.grouped && <svg className="card-resource-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>}
     </button>;
     if (terminal) return <DashboardTerminalActions key={entry.resourceId} resourceId={entry.resourceId} terminal={terminal}
-      services={sessions} offline={!workspace.online || !!sessions.error} onOpen={actions.openTerminal}>{button}</DashboardTerminalActions>;
+      services={sessions} offline={offline} onOpen={actions.openTerminal}>{button}</DashboardTerminalActions>;
     return Actions ? <Actions key={entry.resourceId} resourceId={entry.resourceId} services={isTerminal ? sessions : undefined}>{button()}</Actions> : button();
   };
   const flat = entries.filter(entry => !entry.grouped);

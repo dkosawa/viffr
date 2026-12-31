@@ -2005,6 +2005,40 @@ test('workspace debate progress and final Viff open in the built-in viewer from 
     }
   }));
 
+test('an AI task header and dashboard line follow the prompt without resizing the terminal', browserOptions, () =>
+  withDashboard(async ({ cdp, load, openCard, evaluate, until }) => {
+    const set = (id, state, rest = {}) => evaluate('sessionStorage.setItem("taskFixture", ' + JSON.stringify(JSON.stringify({
+      activity: { state: state === 'finished' ? 'quiet' : state, source: 'screen', observedAt: 0 },
+      task: { id, title: 'Fix the login bug on Safari', text: 'Okay, fix the login bug on Safari.\nThen run the tests.', state, startedAt: Date.now() - 125000, ...rest } })) + ')');
+    const row = "document.querySelector('.card-resource-item[title^=\"Stock Scout\"] .card-resource-copy')?.innerText";
+    for (const width of [1080, 390]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height: 840, deviceScaleFactor: 1, mobile: width === 390 });
+      await load('?taskFixture'); await set('one' + width, 'working');
+      await until(row + "?.includes('Working 2m · Fix the login bug')");
+      await openCard('Stock Scout');
+      await until("document.querySelector('.session-task')?.innerText.includes('Working')");
+      const height = () => evaluate("document.querySelector('.terminal-screen').getBoundingClientRect().height");
+      const before = await height();
+      await evaluate("document.querySelector('.task-line').click()");
+      await until("document.querySelector('.task-details')?.innerText.includes('Then run the tests')");
+      assert.equal(await height(), before);
+      if (process.env.VIFFR_TEST_SHOTS) for (const name of ['open', 'closed']) {
+        if (name === 'closed') await evaluate("document.querySelector('.task-line').click()");
+        writeFileSync(join(process.env.VIFFR_TEST_SHOTS, `task-${width}-${name}.png`), Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64'));
+      }
+      await set('one' + width, 'attention');
+      await until("document.querySelector('.session-task')?.innerText.includes('Needs you')");
+      assert.equal(await height(), before);
+      await set('one' + width, 'finished', { finishedAt: Date.now() - 5000 });
+      await until("/Finished\\s+in 2m/.test(document.querySelector('.session-task')?.innerText)");
+      await evaluate("document.querySelector('.task-close').click()");
+      await until("!document.querySelector('.session-task')");
+      await set('two' + width, 'working');
+      await until("!!document.querySelector('.session-task')");
+      assert.deepEqual(await evaluate('voiceTest.errors'), []);
+    }
+  }));
+
 test('a desktop click on a live Codex OSC 8 debate opens the workspace verdict', browserOptions, () =>
   withDashboard(async ({ cdp, load, openCard, mode, evaluate, until, mouse }) => {
     const names = ['Debate - Viffr debate tool improvements.viff', 'Debate - Example investment debate.viff'];
