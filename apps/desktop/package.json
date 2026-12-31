@@ -1,0 +1,16 @@
+{
+  "name": "viffr-desktop",
+  "productName": "viffr",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desktop client for the independent Viffr workspace service",
+  "license": "Apache-2.0",
+  "author": "Viffr contributors",
+  "homepage": "https://github.com/dkosawa/viffr",
+  "type": "module",
+  "main": "src/main.mjs",
+  "devDependencies": {
+    "electron": "44.13.4",
+    "electron-builder": "26.18.0"
+  }
+}

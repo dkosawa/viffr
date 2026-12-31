@@ -1,0 +1,7 @@
+.dashboard-stage{position:relative;display:flex;flex:1;min-height:0;min-width:0}
+.dashboard-stage > .overview{min-width:0;min-height:0}
+/* Cards remain interactive around desktop previews; phone focus adds a backdrop. */
+.preview-window-layer{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:hidden}
+.preview-window-layer > .desktop-window{pointer-events:auto;box-shadow:0 20px 60px #0009}
+/* Content stacks above the backdrop drawn as the stage's first child. */
+.dashboard-stage > .overview{position:relative;z-index:1}

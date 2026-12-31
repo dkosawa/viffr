@@ -1,0 +1,21 @@
+.attachment-sources { display:flex; flex-wrap:wrap; gap:6px; font-size:14px }
+.attachment-sources button { color:#b2edd8; background:#213c3b; border-color:#385c59; flex:auto; padding:5px 8px }
+.attachment-tray { display:flex; align-items:center; flex-wrap:wrap; gap:6px; flex:1 0 100%; min-width:0; order:1; font-size:12px }
+.attachment-list { display:flex; gap:6px; min-width:0; flex:1; overflow-x:auto; overscroll-behavior:contain; scrollbar-width:thin }
+.terminal-view>footer .attachment-list button {
+  display:flex; align-items:center; flex:none; gap:8px; text-align:left; max-width:190px; min-height:46px;
+  padding:4px 8px; color:#d8eee7; background:#152832; border:1px solid #43615f; border-radius:10px;
+}
+.attachment-list img { width:34px; height:34px; border-radius:5px; object-fit:cover }
+.attachment-list span { min-width:0 }
+.attachment-list strong,.attachment-list small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500 }
+.attachment-list small { color:#a1b8c4; font-size:10px; margin-top:2px }
+.attachment-list span[aria-hidden] { color:#bcd0de; font-size:19px; flex:none }
+.attachment-tray>button { min-height:42px }
+.attachment-tray [role=alert] { flex-basis:100%; color:#ffccbc; overflow-wrap:anywhere }
+@media (max-width:430px) {
+  .terminal-view[data-chat=true]>footer { column-gap:3px; padding-inline:8px }
+  .terminal-view[data-chat=true]>footer .session-files-button { padding-inline:5px }
+  .terminal-view[data-chat=true]>footer .terminal-enter { padding-inline:9px }
+  .terminal-view[data-chat=true]>footer .terminal-dictate { padding-inline:5px; gap:4px }
+}

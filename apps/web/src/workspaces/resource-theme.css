@@ -1,0 +1,14 @@
+/* One resource palette for workspace panels and dashboard cards. */
+:root {
+  --resource-terminals:105 224 197;
+  --resource-files:115 190 255;
+  --resource-notes:233 192 117;
+  --resource-repos:179 156 255;
+  /* Other apps. */
+  --resource-apps:150 205 225;
+}
+:where(.workspace-resource-section,.card-section){--section-rgb:var(--resource-apps)}
+.resource-terminal{--section-rgb:var(--resource-terminals)}
+:is(.resource-file-browser,.resource-text,.resource-markdown,.resource-hex){--section-rgb:var(--resource-files)}
+.resource-note-editor{--section-rgb:var(--resource-notes)}
+.resource-git-graph{--section-rgb:var(--resource-repos)}

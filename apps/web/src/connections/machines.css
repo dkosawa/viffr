@@ -1,0 +1,31 @@
+.dashboard-connections { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; flex-wrap: wrap; }
+.dashboard-connections span { color: var(--muted, #97a6b4); font-size: 13px; }
+.machine-state { display: inline-block; margin-left: 10px; font-size: 11px; color: #9daaba; }
+.machine-state.online { color: #70cfac; }
+.machine-state.offline { color: #e8ab85; }
+.card-machine { display: block; font-size: 11px; color: #97a6b4; margin-top: 5px; font-weight: 400; }
+.machines-dialog { max-height: 90vh; overflow-y: auto; width: min(640px, calc(100vw - 40px)); }
+.machine-list { list-style: none; margin: 20px 0; padding: 0; }
+.machine-list li { border-bottom: 1px solid #8883; padding: 12px 0; }
+.machine-list small { display: block; color: #97a6b4; margin-top: 5px; }
+.machine-list p { overflow-wrap: anywhere; font-size: 12px; }
+.machine-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.machines-dialog select, .create-dialog select { display: block; width: 100%; padding: 10px; border-radius: 6px; background: #17212b; color: #e5edf2; border: 1px solid #8885; font: inherit; margin-bottom: 12px; }
+.machines-dialog details { margin-top: 15px; }
+.machines-dialog summary { cursor: pointer; }
+
+.workspace-connection-dialog { max-height: 90dvh; overflow-y: auto; }
+.connect-machine-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.connect-machine-form details, .existing-workspaces { margin: 18px 0; }
+.connect-machine-form summary, .existing-workspaces summary { cursor: pointer; }
+.connect-machine-form .dialog-buttons, .workspace-connection-dialog > .dialog-buttons { margin-top: 18px; }
+.ssh-prompt { padding: 14px; margin: 14px 0; border: 1px solid #8885; border-radius: 8px; }
+.ssh-prompt h3 { margin-top: 0; }
+.ssh-prompt .ssh-message { white-space: pre-wrap; overflow-wrap: anywhere; font-family: monospace; color: #dbe4ee; }
+.existing-workspaces ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.existing-workspaces button { text-align: left; width: 100%; }
+.workspace-selection { margin: 14px 0; }
+.workspace-selection fieldset { border: 0; padding: 0; margin: 0; }
+.workspace-selection legend { font-size: 12px; }
+.create-dialog .workspace-checkbox { display: flex; justify-content: flex-start; align-items: center; gap: 10px; margin: 12px 0; }
+.create-dialog .workspace-checkbox input { width: auto; margin: 0; }

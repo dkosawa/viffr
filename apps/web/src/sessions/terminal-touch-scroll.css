@@ -1,0 +1,3 @@
+/* The terminal owns one-finger scrolling; retain native two-finger zoom. */
+.terminal-screen .xterm{touch-action:pinch-zoom}
+.terminal-screen .xterm-viewport{overscroll-behavior:contain}

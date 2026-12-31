@@ -1,0 +1,101 @@
+import test from "node:test";
+import { promisify } from "node:util";
+import type { TestContext } from "node:test";
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { RepositoryService } from "../../apps/host/repos/service.ts";
+import { defaultTools, graphRows } from "../../packages/repositories/index.ts";
+
+async function fixture(t: TestContext) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "repo-integration-")));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, "repository with spaces"); mkdirSync(repo);
+  const git = async (...args: string[]) => (await promisify(execFile)("git", args, { cwd: repo, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "", GIT_TERMINAL_PROMPT: "0" } })).stdout.trim();
+  await git("init", "-q", "--initial-branch=main"); await git("config", "user.email", "fixture@example.invalid"); await git("config", "user.name", "Repository Fixture"); await git("config", "commit.gpgsign", "false");
+  const commit = async (message: string) => { await git("add", "-A"); await git("commit", "-q", "--allow-empty", "-m", message); return git("rev-parse", "HEAD"); };
+  return { root, repo, git, commit, service: new RepositoryService(join(root, "host"), "workspace-1") };
+}
+test("repository links normalize subfolders, persist, and unlink without modifying repository files", async t => {
+  const f = await fixture(t); mkdirSync(join(f.repo, "child"));
+  writeFileSync(join(f.repo, "saved.txt"), "keep");
+  const linked = await f.service.link(join(f.repo, "child"), 0);
+  assert.equal(linked.repositories[0]?.path, f.repo);
+  assert.equal((await f.service.link(f.repo, linked.revision)).repositories.length, 1);
+  assert.equal(new RepositoryService(join(f.root, "host"), "workspace-1").library().repositories.length, 1);
+  assert.deepEqual((await f.service.history(linked.repositories[0]!.id, 0)).commits, []);
+  f.service.unlink(linked.repositories[0]!.id, linked.revision);
+  assert.equal(readFileSync(join(f.repo, "saved.txt"), "utf8"), "keep");
+  assert.ok(await f.git("rev-parse", "--is-inside-work-tree"));
+});
+test("initial commits, renames, deletions, binary and oversized changes use committed objects only", async t => {
+  const f = await fixture(t);
+  writeFileSync(join(f.repo, "first.txt"), "first\nsecond\nthird\n");
+  const initial = await f.commit("Initial file"), linked = await f.service.link(f.repo, 0), id = linked.repositories[0]!.id;
+  const first = await f.service.diff(id, initial, 0, 0);
+  assert.equal(first.original.text, ""); assert.equal(first.modified.text, "first\nsecond\nthird\n");
+  await f.git("mv", "first.txt", "renamed.txt"); const renamed = await f.commit("Rename");
+  assert.equal((await f.service.commit(id, renamed)).changes[0]?.status, "R100");
+  writeFileSync(join(f.repo, "renamed.txt"), "working copy must not appear in historical diff");
+  const status = await f.git("status", "--porcelain");
+  const renameDiff = await f.service.diff(id, renamed, 0, 0);
+  assert.equal(renameDiff.original.text, renameDiff.modified.text); assert.equal(await f.git("status", "--porcelain"), status);
+  rmSync(join(f.repo, "renamed.txt")); const deleted = await f.commit("Delete");
+  assert.equal((await f.service.diff(id, deleted, 0, 0)).modified.text, "");
+  writeFileSync(join(f.repo, "binary.bin"), Buffer.from([0, 1, 255])); writeFileSync(join(f.repo, "large.txt"), "x".repeat(2 * 1024 * 1024 + 1));
+  const blobs = await f.commit("Add blobs"), changes = (await f.service.commit(id, blobs)).changes;
+  assert.match((await f.service.diff(id, blobs, 0, changes.findIndex(c => c.path === "binary.bin"))).modified.reason!, /Binary/);
+  assert.match((await f.service.diff(id, blobs, 0, changes.findIndex(c => c.path === "large.txt"))).modified.reason!, /2 MiB/);
+  await assert.rejects(f.service.diff(id, blobs, 0, 999), /not found/);
+  await assert.rejects(f.service.commit(id, "HEAD;touch marker"), /object ID/);
+  await assert.rejects(f.service.commit("other-workspace-id", blobs), /not found/);
+});
+test("merge commits compare against the selected parent and worktrees can be linked", async t => {
+  const f = await fixture(t); await f.commit("Root");
+  await f.git("checkout", "-q", "-b", "topic"); writeFileSync(join(f.repo, "topic.txt"), "topic"); await f.commit("Topic");
+  await f.git("checkout", "-q", "main"); writeFileSync(join(f.repo, "main.txt"), "main"); await f.commit("Main");
+  await f.git("merge", "--no-ff", "-q", "topic", "-m", "Merge topic"); const hash = await f.git("rev-parse", "HEAD");
+  const linked = await f.service.link(f.repo, 0), id = linked.repositories[0]!.id;
+  const first = await f.service.commit(id, hash, 0), second = await f.service.commit(id, hash, 1);
+  assert.equal(first.commit.parents.length, 2); assert.deepEqual(first.changes.map(c => c.path), ["topic.txt"]); assert.deepEqual(second.changes.map(c => c.path), ["main.txt"]);
+  await assert.rejects(f.service.commit(id, hash, 2), /merge parent/);
+  const history = await f.service.history(id, 0);
+  assert.equal(graphRows(history.commits)[0]?.edges.filter(edge => edge.parent).length, 2);
+  const worktree = join(f.root, "worktree"); await f.git("worktree", "add", "--detach", "-q", worktree, "HEAD");
+  const next = await f.service.link(worktree, linked.revision); assert.equal(next.repositories.length, 2);
+  const bare = join(f.root, "bare"); await f.git("init", "--bare", "-q", bare);
+  await assert.rejects(f.service.link(bare, next.revision), /Bare repositories/);
+});
+test("pagination pins branch tips while new commits arrive and disabled tools reject reads", async t => {
+  const f = await fixture(t); for (let i = 0; i < 53; i++) await f.commit(`Commit ${i}`);
+  const linked = await f.service.link(f.repo, 0), id = linked.repositories[0]!.id, tools = defaultTools();
+  tools["git-history"]!.options.pageSize = 50; const saved = f.service.settings(tools, linked.revision);
+  const page = await f.service.history(id, 0); assert.equal(page.commits.length, 50); assert.equal(page.more, true);
+  const newest = await f.commit("Arrived later"), rest = await f.service.history(id, 50, page.tips);
+  assert.equal(rest.commits.length, 3); assert.equal(rest.more, false);
+  assert.equal(new Set([...page.commits, ...rest.commits].map(c => c.id)).size, 53);
+  assert.ok(!rest.commits.some(c => c.id === newest));
+  tools["git-history"]!.enabled = false; f.service.settings(tools, saved.revision);
+  await assert.rejects(f.service.history(id, 0), /disabled/);
+});
+
+test("repository inspection reads status and remotes without requiring Git graph or changing the worktree", async t => {
+  const f = await fixture(t);
+  await f.git("remote", "add", "origin", "https://example.com/team/project-name.git");
+  await f.git("remote", "set-url", "--push", "origin", "git@example.com:team/project-name.git");
+  const linked = await f.service.link(f.repo, 0), id = linked.repositories[0]!.id;
+  assert.equal(linked.repositories[0]!.name, "project-name");
+  assert.equal((await f.service.displayLibrary()).repositories[0]!.name, "project-name");
+  const initial = await f.service.inspect(id);
+  assert.match(initial.status.branch, /No commits yet/); assert.equal(initial.remotes.length, 2);
+  writeFileSync(join(f.repo, "tracked.txt"), "original"); await f.commit("Initial");
+  writeFileSync(join(f.repo, "tracked.txt"), "modified"); writeFileSync(join(f.repo, "untracked.txt"), "new");
+  const before = await f.git("status", "--porcelain");
+  const tools = defaultTools(); tools["git-history"]!.enabled = false; f.service.settings(tools, linked.revision);
+  const details = await f.service.inspect(id);
+  assert.equal(details.status.total, 2); assert.equal(details.status.changes.find(item => item.path === "tracked.txt")?.status, " M");
+  assert.equal(await f.git("status", "--porcelain"), before);
+  await assert.rejects(f.service.inspect("unlinked-repository"), /not found/);
+});

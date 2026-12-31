@@ -1,0 +1,60 @@
+.workspace-sidebar-footer{flex-shrink:0;padding:12px 10px;background:linear-gradient(180deg,#151b25,#111923);border-top:1px solid #2b3643}
+.app-launcher-button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;border:1px solid #6cae9b66;border-radius:10px;background:linear-gradient(130deg,#284b47,#203b3b);color:#e1f8ee;font-size:13px;font-weight:600;letter-spacing:.1px;box-shadow:inset 0 1px 0 #c3ffe415,0 3px 10px #0003;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+.app-launcher-button:hover{background:linear-gradient(130deg,#325e56,#294b48);border-color:#8cd9bf99;box-shadow:inset 0 1px 0 #c3ffe420,0 3px 14px #67d4ad12}
+.app-launcher-button[aria-expanded=true]{border-color:#92d9c0;background:#2b5049}
+.app-launcher-button>span:last-child{margin-left:auto;font-size:17px;font-weight:400;color:#a8d8c6}
+.app-launcher-button svg{flex-shrink:0;color:#a6e8cc;width:19px;height:19px}
+.app-launcher-button>span:nth-child(2){white-space:nowrap}
+.app-launcher{container-type:inline-size}
+@container (max-width:175px){
+  .app-launcher-button{gap:8px;padding:10px;font-size:12px}
+  .app-launcher-button>span:last-child{display:none}
+}
+.workspace-collapsed-launcher{position:absolute;left:12px;bottom:12px;width:182px;padding:10px;background:#111923f5;border:1px solid #344a48;border-radius:12px;box-shadow:0 6px 24px #0005;z-index:10000}
+.app-launcher-dialog{position:fixed;top:auto;right:auto;margin:0;padding:0;width:360px;max-width:calc(100vw - 24px);border:1px solid #33424e;border-radius:12px;background:#18212b;color:#e0e8ed;box-shadow:0 18px 64px #0008;overflow:hidden}
+.app-launcher-dialog[open]{display:flex;flex-direction:column}
+.app-launcher-dialog::backdrop{background:#0002}
+.app-launcher-heading{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px;flex-shrink:0}
+.app-launcher-heading h2{margin:0;font-size:17px}
+.app-launcher-heading p{margin:4px 0 0;font-size:12px;opacity:.7}
+.app-launcher-heading button{border:0;background:transparent;color:inherit;font-size:23px;cursor:pointer}
+.app-launcher-search{margin:0 12px 8px;padding:10px 12px;border:1px solid #33424e;border-radius:7px;background:#8195b510;color:inherit;min-width:0;flex-shrink:0}
+.app-launcher-list{overflow-y:auto;min-height:0;padding:0 6px 8px;scrollbar-width:thin;scrollbar-color:#425b65 transparent}
+.app-launcher-list h3{font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.65;margin:12px 10px 5px}
+.app-launcher-entry{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
+.app-launcher-entry:hover,.app-launcher-entry:focus-visible{background:#829bc51f}
+.app-launcher-entry[aria-disabled=true]{opacity:.5;cursor:default}
+.app-launcher-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#7faaa910;border:1px solid #7faaa914;flex-shrink:0;color:#acc7cd}
+.app-launcher-entry>span:nth-child(2){flex:1;min-width:0}
+.app-launcher-entry strong{display:block;font-size:13px;font-weight:600}
+.app-launcher-entry small{display:block;font-size:11px;line-height:1.45;opacity:.65;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-launcher-entry>span:last-child{opacity:.5}
+.app-launcher-history-row{display:flex;align-items:center;min-width:0}
+.app-launcher-history-row .app-launcher-entry{flex:1;min-width:0}
+.app-launcher-history-row .app-launcher-entry>span:last-child{opacity:1}
+.app-launcher-history-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-launcher-forget{flex-shrink:0;width:25px;height:28px;padding:0;background:transparent;border:0;color:#8b9ca9;font-size:17px}
+.app-launcher-forget:hover{color:#d6e4e6;background:#829bc51f}
+.app-launcher-settings{padding:10px 12px;border-top:1px solid #33424e;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.app-launcher-settings span{font-size:10px;opacity:.6;flex:1}
+.app-launcher-settings button{font-size:11px;padding:6px 8px;background:transparent;border:1px solid #33424e;border-radius:5px;color:inherit;cursor:pointer}
+.app-launcher-message{padding:12px;font-size:12px}
+.app-launcher :focus-visible,.app-launcher-dialog :focus-visible{outline:2px solid #93daca;outline-offset:2px}
+
+.git-launch-repositories{display:flex;flex-direction:column;gap:6px;max-height:45vh;overflow:auto;margin:16px 0}
+.git-launch-repositories button{text-align:left;padding:12px}
+.git-launch-repositories strong,.git-launch-repositories small{display:block;overflow-wrap:anywhere}
+.git-launch-repositories small{margin-top:4px;opacity:.65}
+
+.app-launcher-dialog.card-launch-sheet {
+  left:0;right:0;bottom:0;margin-inline:auto;width:min(100%,520px);max-width:none;
+  max-height:min(760px,calc(100dvh - 16px));border-radius:18px 18px 0 0;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.card-launch-sheet::backdrop {background:#02091299}
+.card-launch-sheet .app-launcher-heading>div {min-width:0}
+.card-launch-sheet h2 {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-launch-sheet .app-launcher-heading button {flex:none;width:44px;height:44px}
+.card-launch-sheet .app-launcher-search {font-size:16px}
+.card-launch-sheet .app-launcher-list {overscroll-behavior:contain}
+.card-launch-sheet .app-launcher-entry strong {font-size:14px}

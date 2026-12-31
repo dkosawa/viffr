@@ -1,0 +1,21 @@
+.apps-settings-list{list-style:none;margin:14px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.settings-dialog .apps-settings-app{display:flex;align-items:center;gap:10px;width:100%;height:auto;margin:0;padding:10px 12px;text-align:left;border:1px solid #b39cff30;border-radius:4px 12px 4px 12px;background:#b39cff05;color:#d8dee9}
+.settings-dialog .apps-settings-app:hover{background:#b39cff14}
+.apps-settings-app.is-off{opacity:.65}
+.apps-settings-heading{display:flex;align-items:flex-start;gap:10px;margin:14px 0 18px}
+.apps-settings-icon{display:grid;place-items:center;flex:0 0 22px;height:22px;color:#c5b1ff}
+.apps-settings-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.apps-settings-copy strong{font-size:13px;font-weight:600}.apps-settings-copy small{font-size:11px;color:#9eabbb;line-height:1.5}.apps-settings-copy h3{margin:0}
+.apps-settings-state{flex:none;font-size:11px;color:#9eabbb}
+.settings-dialog .apps-settings-back{padding:0;font-size:12px}
+.settings-dialog .apps-settings-toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:#bcc8d7;flex:none;margin:0}.apps-settings-toggle input{width:16px;height:16px;accent-color:#b39cff}
+.apps-settings-choice{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 20px;min-width:0}.apps-settings-choice legend,.apps-settings-files h4{font-size:12px;font-weight:600;color:#c5b1ff;padding:0;margin:0 0 8px}
+.settings-dialog .apps-settings-choice label{display:flex;align-items:flex-start;justify-content:flex-start;gap:9px;flex:1 1 190px;margin:0;padding:10px 12px;border:1px solid #b39cff30;border-radius:8px;cursor:pointer}
+.settings-dialog .apps-settings-choice label:has(input:checked){border-color:#b39cff;background:#b39cff14}
+.settings-dialog .apps-settings-choice input{width:16px;height:16px;margin:1px 0 0;flex:none;accent-color:#b39cff}
+.apps-settings-choice span{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#d8dee9}.apps-settings-choice small,.apps-settings-files small{font-size:11px;color:#9eabbb}
+.apps-settings-files{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.apps-settings-extra{border-top:1px solid #b39cff22;padding-top:6px}
+.apps-settings-extensions{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.apps-settings-extensions>li:not(.apps-settings-add){display:flex;align-items:center;gap:2px;font:11px ui-monospace,monospace;color:#d8ccff;border:1px solid #b39cff44;border-radius:4px;padding:2px 2px 2px 7px;background:#b39cff10}
+.apps-settings-extensions>li>button{padding:0 5px;border:0;background:none;font-size:14px;line-height:1;color:#b9a8f0}
+.apps-settings-add form{display:flex;align-items:center;gap:4px}.settings-dialog .apps-settings-add input{height:auto;margin:0;width:84px;font:11px ui-monospace,monospace;padding:4px 7px;border:1px solid #394253;border-radius:4px;background:#0f1620;color:#d8dee9}.settings-dialog .apps-settings-add button{height:auto;margin:0;font-size:11px;padding:3px 9px}

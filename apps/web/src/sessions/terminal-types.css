@@ -1,0 +1,48 @@
+.terminal-type-list{list-style:none;margin:16px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.terminal-type-list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #2c3a4b;border-radius:8px;background:#0f1822}
+.terminal-type-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.terminal-type-copy strong{font-size:13px;font-weight:600;color:#dbe4ee}
+.terminal-type-copy small{font-family:ui-monospace,monospace;font-size:11px;color:#8c9caf;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.terminal-type-actions{display:flex;gap:4px;flex-shrink:0}
+.terminal-type-actions button{font-size:11px;padding:4px 8px}
+.terminal-type-actions button.danger{color:#e9a3ae}
+.terminal-type-buttons{justify-content:space-between}
+.settings-dialog .terminal-type-editor label{display:flex;align-items:center;gap:12px;margin:14px 0 4px;font-size:12px;justify-content:flex-start}
+.terminal-type-editor label>span:first-child{flex:0 0 130px;color:#bcc8d7;font-size:12px}
+.terminal-type-editor label input:not([type=checkbox]):not([type=file]),.terminal-type-editor select{flex:1;min-width:0;font-size:12px}
+.terminal-type-editor label.stacked{flex-direction:column;align-items:stretch}
+.terminal-type-editor label.stacked>span{flex:none}
+.terminal-type-editor textarea{width:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,monospace;resize:vertical}
+.terminal-type-editor label.checkbox{gap:10px}.terminal-type-editor label.checkbox>span:first-child{flex:none}
+.terminal-type-editor label.checkbox input{width:16px;height:16px;accent-color:#b39cff}
+.terminal-type-editor .field-help{margin:2px 0 8px 142px;font-size:11px;color:#8495a9;line-height:1.5}
+.terminal-type-editor .stacked+.checkbox+.field-help,.terminal-type-editor .checkbox+.field-help{margin-left:0}
+.terminal-type-editor code{font-size:11px;color:#c5b1ff}
+.icon-picker{margin:14px 0 8px;padding:12px;border:1px solid #2c3a4b;border-radius:8px;display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:start}
+.icon-picker legend{font-size:12px;color:#bcc8d7;padding:0 6px}
+.icon-picker-preview{grid-row:span 2;display:grid;place-items:center;width:52px;height:52px;border-radius:10px;background:#0c1520;border:1px solid #2c3a4b}
+.icon-picker-preview .terminal-icon{transform:scale(1.5)}
+.icon-picker-glyphs{display:flex;flex-wrap:wrap;gap:4px}
+.icon-picker-glyphs button{padding:3px;border-radius:7px;background:transparent;border-color:transparent}
+.icon-picker-glyphs button[aria-pressed=true]{border-color:#b39cff;background:#b39cff1a}
+.icon-picker-custom{display:flex;flex-wrap:wrap;gap:4px 18px}
+.icon-picker-custom label{margin:0!important}.icon-picker-custom label>span:first-child{flex:none!important}
+.icon-picker-custom input:not([type=file]){width:80px;flex:none!important}
+.icon-upload input{font-size:11px;max-width:200px}
+@media(max-width:600px){.terminal-type-list li{flex-wrap:wrap}.terminal-type-copy{flex-basis:calc(100% - 60px)}.terminal-type-actions{flex-basis:100%;justify-content:flex-end}.terminal-type-editor label{flex-wrap:wrap}.terminal-type-editor .field-help{margin-left:0}}
+.graph-choice{display:flex;flex-wrap:wrap;gap:4px 22px;margin:14px 0 4px;padding:10px 12px;border:1px solid #2c3a4b;border-radius:8px}
+.graph-choice legend{font-size:12px;color:#bcc8d7;padding:0 6px}
+.graph-choice label.checkbox{margin:0!important}
+.terminal-type-editor .graph-choice+.field-help{margin-left:0}
+
+.special-agents{margin:12px 0 22px;padding-bottom:18px;border-bottom:1px solid #2c3a4b}
+.special-agents select{width:100%}
+.special-agent-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.special-agent-preview{display:flex;align-items:center;gap:12px;margin:12px 0}
+.special-agent-preview>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.special-agent-preview small{color:#8c9caf;overflow-wrap:anywhere}
+.special-agent-prompt summary{cursor:pointer;font-size:12px;color:#bcc8d7}
+.special-agent-prompt pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font-size:12px;line-height:1.5;font-family:inherit}
+.special-agent-editor{min-width:0;margin:14px 0;padding:12px;border:1px solid #2c3a4b;border-radius:8px}
+.special-agent-editor>label{display:flex;gap:12px;margin:14px 0 4px}
+.special-agent-editor .field-help{margin-left:0}

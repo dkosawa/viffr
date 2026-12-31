@@ -1,0 +1,22 @@
+[package]
+name = "viffr-runtime"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Independent, versioned terminal process owner for Viffr"
+
+[dependencies]
+anyhow = "1"
+portable-pty = "=0.9.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+vt100 = { version = "=0.16.2-viffr.1", path = "../../vendor/vt100" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+signal-hook = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+sha2 = "0.10.9"
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading", "Win32_System_SystemServices"] }

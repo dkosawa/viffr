@@ -1,0 +1,49 @@
+.dashboard-terminal-actions{display:contents}
+.dashboard-terminal-actions.voice-prompt-enabled .card-resource-item{touch-action:pan-y pinch-zoom}
+.dashboard-terminal-actions.voice-prompt-enabled .card-resource-item,.dashboard-terminal-actions.voice-prompt-enabled .card-resource-item *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.terminal-view>footer{gap:8px;flex-wrap:wrap;flex:none;max-height:50%;overflow:auto;justify-content:flex-start;container-type:inline-size}
+.terminal-view>footer>span{order:0;flex:1 0 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.terminal-view>footer .terminal-take-control{order:1;min-height:44px;flex:1 0 100%;background:#214941;border:1px solid #71caaa88;color:#cdfaea;font-weight:600;touch-action:manipulation}
+.terminal-view>footer .terminal-take-control:hover{background:#2d5c51}
+.terminal-voice-buttons{order:2;display:flex;gap:6px;flex:none;align-items:center}
+.terminal-view>footer .terminal-auto-approval{order:3;margin-left:auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.terminal-voice-buttons button{min-height:36px;white-space:nowrap}
+.terminal-voice-buttons .terminal-dictate{display:flex;align-items:center;gap:6px;touch-action:manipulation;color:#b5e8d5;background:#8fcdb10a;border-color:#8fcdb133}
+.terminal-voice-buttons .terminal-dictate[aria-pressed=true]{color:#d1fce9;background:#84d6b52b;border-color:#8bd4bc88;box-shadow:0 0 0 2px #84d6b50a}
+.terminal-enter,.terminal-escape{touch-action:manipulation}
+.terminal-view>footer .terminal-escape{order:2;min-width:44px;min-height:36px}
+@media(pointer:coarse){.terminal-view>footer .terminal-escape,.terminal-view[data-chat=false]>footer .session-files-button{min-width:44px;min-height:44px}}
+@media(max-width:385px){.terminal-view[data-chat=false]>footer{column-gap:4px;padding-inline:6px}}
+@container (max-width:410px){
+  .terminal-view[data-chat=false]>footer .terminal-auto-approval{flex:1 0 82px;max-width:160px;white-space:normal;line-height:1.25;padding-inline:4px}
+  .terminal-view[data-chat=false]>footer .terminal-voice-buttons button,
+  .terminal-view>footer .terminal-escape,.terminal-view>footer .session-files-button{padding-inline:6px}
+}
+@container (max-width:312px){
+  .terminal-view>footer .terminal-dictate span{display:none}
+  .terminal-view>footer .terminal-dictate{min-width:44px;justify-content:center}
+}
+@container (max-width:330px){
+  .terminal-view[data-chat=false]>footer .terminal-voice-buttons{gap:4px}
+  .terminal-view[data-chat=false]>footer .terminal-voice-buttons .terminal-enter{min-width:44px;padding-inline:2px}
+  .terminal-view[data-chat=false]>footer .session-files-button{padding-inline:3px}
+}
+.terminal-dictation,.terminal-dictation-feedback{order:1;flex:1 0 100%;min-width:0;display:grid;gap:8px}
+.terminal-dictation.is-recording{flex-basis:calc(100% + 24px);margin:0 -12px;padding:12px;background:linear-gradient(100deg,#84d6b51c,#84d6b508);border-top:1px solid #8bd4bc30}
+.dictation-notice{color:#8dcab5;font-size:11px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.dictation-progress{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dictation-error{grid-column:1;grid-row:1;font-size:11px;line-height:1.5;margin:0;min-width:0;overflow-wrap:anywhere;color:inherit}
+.dictation-recovery{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 8px;padding:8px 10px;border:1px solid #8bd4bc26;border-radius:6px;color:#a8bbc6;background:#8bd4bc06}
+.dictation-recovery.has-error{border-color:#f3bac326;background:#f3bac308;color:#f3bac3}
+.terminal-view>footer .dictation-retry{grid-column:1;grid-row:2;justify-self:start;background:transparent;border:0;color:#b5e8d5;padding:4px 0}
+.terminal-view>footer .dictation-dismiss{grid-column:2;grid-row:1 / span 2;align-self:start;background:transparent;border:0;min-width:32px;min-height:32px;font-size:18px;padding:0}
+.dictation-recording-indicator{display:flex;align-items:center;gap:8px;color:#b5e8d5;font-size:11px;min-height:20px}
+.dictation-recording-indicator strong{font-weight:600;white-space:nowrap}.dictation-recording-indicator time{font-variant-numeric:tabular-nums;color:#9ab9ad;min-width:28px}
+.dictation-live-dot{width:7px;height:7px;border-radius:50%;background:#84e5b9;box-shadow:0 0 0 3px #84e5b918;flex:none}
+.dictation-level{display:block;width:62px;height:5px;border-radius:3px;background:#a6e4cc20;overflow:hidden}.dictation-level i{display:block;width:100%;height:100%;background:#84e5b9;transform:scaleX(var(--voice-level,0));transform-origin:left;transition:transform .1s linear}
+.dictation-setup{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:11px;color:#a8bbc6}.dictation-setup button,.dictation-recovery button{font-size:11px;min-height:32px;padding:5px 9px}
+@media(pointer:coarse){.terminal-voice-buttons button,.terminal-view>footer .terminal-auto-approval,.dictation-setup button,.dictation-recovery button,.dictation-progress button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.dictation-level i{transition:none}}
+.terminal-dictation.is-recording{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.terminal-view>footer .dictation-cancel{min-height:36px;padding:4px 10px;font-size:12px;background:transparent;border:1px solid #8bd4bc44;color:#b5e8d5;touch-action:manipulation}
+@media(pointer:coarse){.terminal-view>footer .dictation-cancel{min-height:44px}}

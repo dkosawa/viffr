@@ -1,0 +1,144 @@
+/* Keep single-step navigation available to keyboard and assistive technology. */
+.terminal-step:not(:focus-visible) {
+  position:absolute;clip-path:inset(50%);pointer-events:none;width:1px;height:1px;
+}
+.terminal-reel {
+  position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;
+  padding:0;border:0;margin:0;overflow:hidden;isolation:isolate;touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  background:radial-gradient(ellipse at 50% 55%,#1c3e46,#0e1a25 66%,#0a121c);
+  color:#ecf8fc;container-type:size;
+}
+/* The background is a single return button, including gaps and the caption. */
+.terminal-reel .reel-back, .terminal-reel .reel-back:hover {
+  position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;
+}
+.reel-back span {
+  position:absolute;left:max(18px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));
+  display:flex;align-items:center;min-height:44px;font-size:14px;color:#b3ebdf;
+}
+.reel-back span::before {content:'‹';font-size:22px;margin-right:6px}
+.reel-back:focus-visible span {outline:2px solid #a4f7dd;border-radius:6px;outline-offset:3px}
+.reel-stage, .reel-caption {pointer-events:none}
+.terminal-reel .reel-card .reel-open {
+  position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0;
+}
+.reel-card:has(.reel-open:focus-visible) {outline:3px solid #a4f7dd;outline-offset:3px}
+.reel-stage {position:absolute;inset:max(10%,calc(56px + env(safe-area-inset-top))) 14% 18%}
+.reel-card {
+  pointer-events:auto;
+  position:absolute;inset:0;border-radius:18px;border:1px solid #476978;background:#151d28;
+  box-shadow:0 14px 32px #0007;overflow:hidden;will-change:transform,opacity;
+  display:flex;flex-direction:column;
+}
+.reel-card[data-selected=true] {border-color:#87d9c3;box-shadow:0 14px 32px #0008,0 0 28px #79eed41c}
+.reel-header {
+  display:flex;align-items:center;gap:10px;background:linear-gradient(115deg,var(--window-bar),#202b38);
+  padding:12px;border-bottom:1px solid #406069;
+}
+.reel-header>div {min-width:0;flex:1}
+.reel-header small,.reel-header strong,.reel-caption strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reel-header small {margin:2px 0 0;font-size:11px;color:#cedde6}
+.reel-header strong {font-size:16px}
+.reel-card pre {
+  margin:0;flex:1;overflow:hidden;padding:10px;color:#c7d8e5;
+  font:clamp(8px,2.5cqw,13px)/1.19 monospace;mask-image:linear-gradient(#000 94%,transparent);
+}
+.reel-caption {
+  position:absolute;inset:82% 6% 0;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:4px;
+  font-size:clamp(14px,2.6cqh,20px);
+}
+.reel-caption span {color:#a2b9c5;font-size:12px}
+@container (max-height:400px) {
+  .reel-stage {inset:52px 15% 20%}
+  .reel-header {padding:6px 10px}
+  .reel-caption {inset:80% 8% 0;flex-direction:row;align-items:center;gap:10px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .reel-stage {animation:terminal-zoom-out 180ms cubic-bezier(.2,.8,.25,1)}
+  .reel-caption strong {animation:terminal-tick 170ms ease-out}
+  @keyframes terminal-zoom-out {from {transform:scale(1.34)}}
+  @keyframes terminal-tick {from {color:#7ef6cb;transform:scale(1.06)}}
+}
+
+.reel-card {isolation:isolate}
+.reel-theme {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.reel-trigger {touch-action:pan-y pinch-zoom}
+.reel-console,.reel-app {display:flex;flex-direction:column;position:relative;flex:1;min-height:0}
+.reel-header>.terminal-icon,.reel-header>svg,.reel-header>img {width:32px;height:32px;flex:none}
+.reel-header>.terminal-icon :is(svg,img) {width:28px;height:28px}
+.reel-card[data-kind=terminal] {border-radius:12px;background:#151b25}
+.reel-console {--window-bar:#17483e;--cursor:#81ebbd}
+.reel-console[data-profile=codex] {--window-bar:#214778;--cursor:#95ceff}
+.reel-console[data-profile=claude] {--window-bar:#58342a;--cursor:#ffb591}
+.reel-console[data-profile=grok] {--window-bar:#183f60;--cursor:#84d1ff}
+.reel-console[data-profile=antigravity] {--window-bar:#41376e;--cursor:#7ce4d5}
+.reel-console pre {color:#d8dee9;border-top:2px solid var(--cursor)}
+.reel-console pre::after {content:"";display:inline-block;width:.6em;height:1em;background:var(--cursor);vertical-align:middle}
+.reel-watermark {position:absolute;inset:38% 0 22%;display:grid;place-items:center;opacity:.14}
+.reel-watermark .terminal-icon {width:min(24cqw,16cqh);height:min(24cqw,16cqh);color:var(--cursor);background:none}
+.reel-watermark .terminal-icon :is(svg,img) {width:100%;height:100%}
+.reel-watermark .terminal-icon-text {font-size:min(9cqw,6cqh)}
+.reel-window-footer {
+  position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:10px 12px;border-top:1px solid #405363;background:#1d2a37;color:#ecf6ff;
+  font-size:12px;text-shadow:0 1px 3px #000;
+}
+.reel-window-footer span:first-of-type {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reel-window-footer span:last-child {font:11px monospace;flex:none}
+.reel-card[data-kind=app] {background:#142231}
+.reel-app {--window-bar:#284660}
+.reel-app[data-viffr=true] {--window-bar:#183638}
+.reel-app-body {
+  display:grid;place-items:center;align-content:center;flex:1;gap:12px;padding:16px;min-height:0;
+  text-align:center;overflow-wrap:anywhere;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#27455c,#121c29 80%);
+}
+.reel-app[data-viffr=true] .reel-app-body {background:radial-gradient(ellipse at 50% 42%,#1a4849,#101923 80%)}
+.reel-app-body svg {width:clamp(32px,11cqh,82px);height:clamp(32px,11cqh,82px);color:#a5e7d5}
+.reel-app-body strong {font-size:clamp(15px,4.5cqw,20px)}
+.reel-app-body small,.reel-workspace-heading span {color:#c3d7e6;font-size:12px}
+.reel-app-body small {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@container (max-height:450px) {
+  .reel-window-footer {padding:5px 10px}
+  .reel-app-body {padding:6px;gap:4px}
+  .reel-app-body small,.reel-watermark {display:none}
+}
+/* Size the workspace deck from the phone's width so tall screens keep the
+   same card proportions. Keep the caption close to the bottom of the deck. */
+@container (orientation:portrait) {
+  .workspace-reel .reel-stage {
+    inset:46% 9% auto;height:min(96cqw,68cqh);translate:0 -50%;
+  }
+  .workspace-reel .reel-caption {
+    inset:calc(46% + min(48cqw,34cqh) + 4cqh) 6% auto;
+  }
+}
+.reel-card[data-kind=workspace] {
+  border-radius:5px 24px 5px 24px;background:linear-gradient(145deg,#244551,#111c26 65%);
+  border-color:#6e989b;padding:0 6%;container-type:size;
+}
+.reel-workspace-heading {display:grid;gap:5px;padding:clamp(12px,6cqh,28px) 0 4cqh;overflow-wrap:anywhere}
+.reel-workspace-heading small {text-transform:uppercase;letter-spacing:1.6px;font-size:10px;color:#a5f1d9}
+.reel-workspace-heading strong {font-size:clamp(20px,8cqw,28px);line-height:1.15}
+.reel-resources {display:grid;gap:clamp(3px,1.5cqh,6px);overflow:hidden;padding-bottom:12px}
+.reel-resources>div {
+  background:#101c29bb;border:1px solid #9ac8d033;border-left:2px solid #92dcc6;
+  border-radius:3px 9px 3px 9px;padding:clamp(3px,1.9cqh,9px) 10px;font-size:13px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+}
+@container (orientation:landscape) {
+  .reel-resources {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.reel-resources small {color:#aed9ce}
+.terminal-switcher .reel-trigger {flex:1;min-width:0;min-height:44px;padding:0 3px;border:0;background:transparent}
+.terminal-switcher .reel-trigger:hover {background:#203844}
+.terminal-switcher .reel-all,.terminal-reel .reel-scope {
+  gap:5px;border-color:#435c77;background:#203247;color:#c8e5ff;pointer-events:auto;
+}
+.reel-all span {font-variant-numeric:tabular-nums;color:#9fcbef}
+.terminal-reel .reel-scope {
+  display:block;max-width:100%;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.terminal-switcher .reel-all:hover,.terminal-reel .reel-scope:hover {background:#2c4661}
+@media(max-width:370px) {
+  .phone .terminal-switcher:has(.reel-all) .terminal-dashboard svg {display:none}
+}

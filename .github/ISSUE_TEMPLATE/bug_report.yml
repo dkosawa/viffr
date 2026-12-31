@@ -1,0 +1,40 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Please report it privately; see SECURITY.md.
+        Remove tokens, private paths and other personal details before you post.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected instead.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Viffr version or commit
+    validations: { required: true }
+  - type: input
+    id: host
+    attributes:
+      label: Computer running Viffr
+      placeholder: Ubuntu 24.04, ARM64
+    validations: { required: true }
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome on iPhone
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots

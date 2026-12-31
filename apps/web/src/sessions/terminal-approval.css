@@ -1,0 +1,10 @@
+.terminal-approval-actions{display:contents}
+.approval-timer{margin-top:5px;padding:12px 8px 6px;border-top:1px solid #384f5c;font-size:11px}
+.approval-timer .time-remaining{display:block;color:#a5e6d6;font-weight:600;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.terminal-auto-approval{flex:none;white-space:nowrap}
+.approval-timer label{display:flex;flex-direction:column;gap:8px;color:#c7d5e1}
+.approval-timer input{width:100%;accent-color:#94dbc7;cursor:pointer}
+.approval-timer-buttons{display:flex;gap:6px;margin-top:10px}
+.context-menu .approval-timer-buttons button{justify-content:center;background:#29483f;border:1px solid #4d796b;color:#d2f8ed}
+.context-menu .approval-timer-buttons button:hover{background:#365d50}
+.approval-timer p{color:#ffaaaa;white-space:normal;margin:8px 0 0}

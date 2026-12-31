@@ -1,0 +1,193 @@
+name: Preview release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Preview version (for example 0.1.0-alpha.1)'
+        required: true
+        type: string
+      publish:
+        description: 'Publish a GitHub preview after all native package checks pass'
+        type: boolean
+        default: false
+  push:
+    tags: ['v*-alpha.*']
+permissions:
+  contents: read
+concurrency:
+  group: preview-release
+  cancel-in-progress: false
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]] || exit 1
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux-x64
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+          - os: macos-15-intel
+            target: darwin-x64
+          - os: macos-15
+            target: darwin-arm64
+          - os: windows-latest
+            target: win32-x64
+    defaults:
+      run:
+        shell: bash
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TARGET: ${{ matrix.target }}
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.0'
+          cache: npm
+      - name: Install the reviewed Rust toolchain
+        run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
+      - run: rustup default 1.99.1
+      - run: npm ci
+      - run: cargo fetch --locked
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: npm run runtime:build
+      - run: cargo test --workspace --locked -- --ignored --test-threads=1
+        if: runner.os != 'Windows'
+      - run: npm run check
+      - run: npm run test:integration
+        if: runner.os != 'Windows'
+      - name: Native Windows runtime, host and filesystem acceptance
+        if: runner.os == 'Windows'
+        run: node --test --test-isolation=none tests/integration/windows-runtime.test.ts tests/integration/windows-host.test.ts tests/integration/files.test.ts
+      - run: npm run build
+      - run: node scripts/package-release.mjs "$VERSION"
+      - run: node scripts/package-release.mjs "$VERSION" --service-only
+      - name: Archive and test the extracted package
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          NAME="viffr-$VERSION-$TARGET"
+          tar -czf "dist/$NAME.tar.gz" -C dist "$NAME"
+          mkdir -p "$RUNNER_TEMP/package-smoke"
+          tar -xzf "dist/$NAME.tar.gz" -C "$RUNNER_TEMP/package-smoke"
+          node scripts/smoke-release.mjs "$RUNNER_TEMP/package-smoke/$NAME"
+          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs"; import {createHash} from "node:crypto"; const name="viffr-"+process.env.VERSION+"-"+process.env.TARGET+".tar.gz"; writeFileSync("dist/"+name+".sha256",createHash("sha256").update(readFileSync("dist/"+name)).digest("hex")+"  "+name+"\n");'
+          SERVICE_NAME="viffr-service-$VERSION-$TARGET"
+          tar -czf "dist/$SERVICE_NAME.tar.gz" -C dist "$SERVICE_NAME"
+          tar -xzf "dist/$SERVICE_NAME.tar.gz" -C "$RUNNER_TEMP/package-smoke"
+          node scripts/smoke-release.mjs "$RUNNER_TEMP/package-smoke/$SERVICE_NAME"
+          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs"; import {createHash} from "node:crypto"; const name="viffr-service-"+process.env.VERSION+"-"+process.env.TARGET+".tar.gz"; writeFileSync("dist/"+name+".sha256",createHash("sha256").update(readFileSync("dist/"+name)).digest("hex")+"  "+name+"\n");'
+      - name: Archive and test extracted Windows packages
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'viffr-package-smoke'
+          foreach ($name in @("viffr-$env:VERSION-$env:TARGET", "viffr-service-$env:VERSION-$env:TARGET")) {
+            $archive = "dist/$name.zip"
+            Compress-Archive -Path "dist/$name" -DestinationPath $archive
+            Expand-Archive -Path $archive -DestinationPath $destination
+            node scripts/smoke-release.mjs (Join-Path $destination $name)
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            Set-Content -Path "$archive.sha256" -Value "$hash  $name.zip" -Encoding ascii
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viffr-${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+  desktop:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+          - os: ubuntu-24.04-arm
+          - os: macos-15-intel
+          - os: macos-15
+          - os: windows-latest
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.0'
+      - run: npm run desktop:install
+      - name: Build the desktop installer
+        run: node scripts/desktop.mjs package "${{ env.VERSION }}"
+      - name: Describe the packaged desktop and record checksums
+        shell: bash
+        run: |
+          node scripts/desktop-smoke.mjs
+          cd apps/desktop/dist
+          for file in viffr-desktop-*.deb viffr-desktop-*.dmg viffr-desktop-*.exe; do
+            [ -f "$file" ] || continue
+            node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs"; import {createHash} from "node:crypto"; const name=process.argv[1]; writeFileSync(name+".sha256",createHash("sha256").update(readFileSync(name)).digest("hex")+"  "+name+"\n");' "$file"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viffr-desktop-${{ matrix.os }}
+          path: |
+            apps/desktop/dist/viffr-desktop-*.deb
+            apps/desktop/dist/viffr-desktop-*.dmg
+            apps/desktop/dist/viffr-desktop-*.exe
+            apps/desktop/dist/viffr-desktop-*.sha256
+          if-no-files-found: error
+  publish:
+    if: startsWith(github.ref, 'refs/tags/') || inputs.publish
+    needs: [version, build, desktop]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish tested preview (never overwrite an existing release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release already exists; use a new version."
+            exit 1
+          fi
+          test "$(find artifacts -name '*.tar.gz' | wc -l)" -eq 8
+          test "$(find artifacts -name '*.zip' | wc -l)" -eq 2
+          test "$(find artifacts -name 'viffr-desktop-*.deb' | wc -l)" -eq 2
+          test "$(find artifacts -name 'viffr-desktop-*.dmg' | wc -l)" -eq 2
+          test "$(find artifacts -name 'viffr-desktop-*.exe' | wc -l)" -eq 1
+          cd artifacts
+          sha256sum -c *.sha256
+          cd ..
+          TAG_REF="$(git ls-remote origin "refs/tags/v$VERSION")"
+          if test -n "$TAG_REF"; then
+            git fetch --depth=1 origin "refs/tags/v$VERSION"
+            test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+          fi
+          gh release create "v$VERSION" artifacts/* --target "$GITHUB_SHA" --title "Viffr $VERSION" --prerelease --notes-file docs/preview-release-notes.md

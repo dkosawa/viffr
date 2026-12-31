@@ -1,0 +1,24 @@
+.settings-dialog .voice-settings { min-width:0; max-width:100%; }
+.settings-dialog .voice-settings fieldset { display:grid; gap:16px; min-width:0; border:0; padding:0; margin:18px 0; }
+.settings-dialog .voice-settings label { display:grid; justify-content:normal; align-items:stretch; gap:7px; min-width:0; margin:0; font-size:12px; color:#c6d6de; }
+.settings-dialog .voice-settings input:not([type=checkbox]),
+.settings-dialog .voice-settings select,
+.settings-dialog .voice-settings textarea { box-sizing:border-box; width:100%; min-width:0; max-width:100%; padding:9px 10px; background:#111b26; border:1px solid #3b4d5b; border-radius:6px; color:#d8e6ed; font:inherit; }
+.settings-dialog .voice-settings .voice-enable { display:flex; align-items:center; justify-content:flex-start; gap:9px; }
+.settings-dialog .voice-settings .voice-enable input { flex:0 0 16px; width:16px; height:16px; margin:0; padding:0; accent-color:#9bdbc8; }
+.settings-dialog .voice-settings p { font-size:12px; line-height:1.5; color:#9fb4c1; overflow-wrap:anywhere; }
+.settings-dialog .voice-settings .voice-provider-note { margin:0; padding:10px 12px; border:1px solid #91b9c52b; border-radius:6px; background:#91b9c508; }
+.settings-dialog .voice-settings .form-error { color:#f3bac3; }
+.voice-provider { display:grid; gap:14px; min-width:0; border-top:1px solid #91b9c52b; padding-top:18px; }
+.voice-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; min-width:0; }
+.voice-add { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px; }
+.voice-add button { min-height:36px; font-size:12px; }
+.settings-dialog .voice-settings textarea { resize:vertical; font:12px/1.5 monospace; }
+.settings-dialog .voice-settings details>label,
+.settings-dialog .voice-settings details>.voice-pair { margin-top:12px; }
+.voice-settings summary { font-size:12px; cursor:pointer; }
+.voice-remove { justify-self:start; color:#e6b6b6; }
+@media(max-width:600px) {
+  .voice-pair { grid-template-columns:minmax(0,1fr); }
+  .voice-settings button { min-height:40px; }
+}

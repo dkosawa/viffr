@@ -1,0 +1,10 @@
+.terminal-output{position:relative;display:flex;flex:1;min-height:0;min-width:0}
+.terminal-output .terminal-screen{min-width:0}
+.terminal-copy-view{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;min-width:0;background:#151b25;color:#d8dee9}
+.terminal-copy-toolbar{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #394b55;background:#233239;flex:none;user-select:none;-webkit-user-select:none}
+.terminal-copy-toolbar>span{flex:1;min-width:0;font-size:11px;line-height:1.4}
+.terminal-copy-toolbar button{font-size:11px;min-height:36px;white-space:nowrap;padding:5px 8px}
+.terminal-copy-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;padding:8px}
+.terminal-copy-scroll pre{margin:0;font:13px/1.2 monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;cursor:text}
+.terminal-copy-scroll pre::selection{background:#467968;color:#fff}
+@media(pointer:coarse){.terminal-copy-toolbar button{min-height:44px}}

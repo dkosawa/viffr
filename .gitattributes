@@ -1,0 +1,3 @@
+# Preserve upstream license text verbatim, including CRLF and trailing spaces.
+apps/web/public/licenses/*.txt -text -whitespace
+licenses/*.txt -text -whitespace

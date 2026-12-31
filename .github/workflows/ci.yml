@@ -1,0 +1,130 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  # The main checks already exercise Linux x64, macOS ARM64 and Windows x64.
+  whisper:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04-arm, arch: arm64 }
+          - { os: macos-15-intel, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          architecture: ${{ matrix.arch }}
+      - run: node -e "require('node:assert').equal(process.arch, '${{ matrix.arch }}')"
+      - run: npm ci --omit=dev
+      - run: node --test tests/integration/builtin-whisper.test.ts
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the reviewed Rust toolchain
+        run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
+      - run: rustup default 1.99.1
+      - name: Require a reviewed dependency lockfile
+        run: node -e "require('node:fs').accessSync('package-lock.json')"
+      - run: npm ci
+      - name: Native built-in Whisper transcription
+        run: node --test tests/integration/builtin-whisper.test.ts
+        if: runner.os == 'Windows'
+      - run: cargo fetch --locked
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: npm run runtime:build
+      - name: Native managed SSH acceptance
+        run: node --test --test-isolation=none tests/integration/ssh.test.ts
+      - name: Native Windows runtime acceptance
+        if: runner.os == 'Windows'
+        run: node --test --test-isolation=none tests/integration/windows-runtime.test.ts tests/integration/windows-host.test.ts tests/integration/files.test.ts
+      - run: npm run check
+      - name: Native PTY test
+        if: runner.os != 'Windows'
+        run: cargo test --workspace --locked -- --ignored --test-threads=1
+      - name: Native host integration tests
+        if: runner.os != 'Windows'
+        run: npm run test:integration
+      - run: npm run build
+      - name: Package the native Windows preview
+        if: runner.os == 'Windows'
+        run: node scripts/package-release.mjs 0.1.0-alpha.0
+      - name: Test the extracted Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = 'viffr-0.1.0-alpha.0-win32-x64'
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+          $destination = Join-Path $env:RUNNER_TEMP 'viffr-package-smoke'
+          Expand-Archive -Path "dist/$name.zip" -DestinationPath $destination
+          node scripts/smoke-release.mjs (Join-Path $destination $name)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: viffr-windows-preview
+          path: dist/viffr-0.1.0-alpha.0-win32-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run desktop:install
+      - name: Build the unpacked Electron desktop
+        if: runner.os != 'Windows'
+        run: npm run desktop:build
+      - name: Build the Windows desktop installer
+        if: runner.os == 'Windows'
+        run: node scripts/desktop.mjs package 0.1.0-alpha.0
+      - name: Describe the built desktop (no display or service required)
+        shell: bash
+        run: node scripts/desktop-smoke.mjs
+      - name: Install and verify the Windows desktop
+        if: runner.os == 'Windows'
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $installer = Get-Item 'apps/desktop/dist/viffr-desktop-0.1.0-alpha.0-win-x64.exe'
+          $destination = Join-Path $env:RUNNER_TEMP 'viffr desktop smoke'
+          $installed = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$destination") -Wait -PassThru
+          if ($installed.ExitCode -ne 0) { throw "Installer failed: $($installed.ExitCode)" }
+          try {
+            node scripts/desktop-smoke.mjs (Join-Path $destination 'viffr-desktop.exe')
+            if ($LASTEXITCODE -ne 0) { throw 'Installed desktop smoke test failed' }
+          } finally {
+            $uninstaller = Get-Item (Join-Path $destination 'Uninstall viffr-desktop.exe')
+            $removed = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait -PassThru
+            if ($removed.ExitCode -ne 0) { throw "Uninstaller failed: $($removed.ExitCode)" }
+          }
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "$($installer.FullName).sha256" -Value "$hash  $($installer.Name)" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: viffr-desktop-windows-preview
+          path: |
+            apps/desktop/dist/viffr-desktop-*.exe
+            apps/desktop/dist/viffr-desktop-*.sha256
+          if-no-files-found: error
+          retention-days: 7

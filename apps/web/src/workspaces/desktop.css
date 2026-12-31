@@ -1,0 +1,11 @@
+.app-header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.workspace-header .header-context h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.workspace-header .dashboard-back,.workspace-header .workspace-sidebar-toggle{flex-shrink:0}
+.desktop-window:focus-visible{outline:2px solid #69e0c5;outline-offset:-2px}
+.desktop-window.is-minimized{display:none}
+.window-divider{position:absolute;touch-action:none;user-select:none;outline:none}
+.window-divider.vertical{cursor:col-resize}.window-divider.horizontal{cursor:row-resize}
+.window-divider>span{position:absolute;border-radius:2px;background:transparent;pointer-events:none}
+.window-divider.vertical>span{top:0;bottom:0;left:3px;width:2px}
+.window-divider.horizontal>span{left:0;right:0;top:3px;height:2px}
+.window-divider:hover>span,.window-divider:focus-visible>span,.window-divider.is-resizing>span{background:#93daca;box-shadow:0 0 4px #93daca80}
+.desktop.is-resizing-windows{user-select:none}.desktop.is-resizing-windows .window-divider:not(.is-resizing){visibility:hidden}

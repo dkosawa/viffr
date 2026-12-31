@@ -1,0 +1,79 @@
+OpenAI integration icon
+=======================
+
+The OpenAI logo and Codex name are trademarks of OpenAI. They are used only
+to identify the Codex integration. This project is not endorsed by OpenAI.
+Trademark use is subject to https://openai.com/brand/ and is not granted by
+the software license below.
+
+Asset: /integrations/openai-logo.svg
+Source: https://github.com/openai/openai-agents-python/blob/main/docs/assets/logo.svg
+Git blob SHA: ba36fc2aa74b32d2baeecd3b8555dc9cb1b7e304
+Retrieved: 2026-10-15
+The SVG is preserved unmodified, including its color and clear space.
+
+Upstream repository license:
+Source: https://github.com/openai/openai-agents-python/blob/main/LICENSE
+Git blob SHA: e5ad2c5aa30343f143a5c418004ca1a8d2cfaff4
+
+MIT License
+
+Copyright (c) 2025 OpenAI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Claude integration icon
+=======================
+
+Claude and the Claude logo belong to Anthropic. This mark is used only to
+identify the Claude Code integration; this project is not endorsed by Anthropic.
+Trademark rights are not granted by Viffr's software license.
+
+Asset: /integrations/claude-logo.svg
+Source: https://claude.com/ (Claude wordmark SVG)
+Retrieved: 2026-10-17
+The standalone starburst path and its original #D97757 fill are preserved.
+The wordmark lettering is omitted and the viewBox fits the 125 x 125 mark.
+Asset SHA-256: 88875c2294500356cad3080e03f8bf065c5169a23bd48fd635c5d2c47d0850b1
+
+Monaco Editor 0.52.2
+====================
+
+Source: https://github.com/microsoft/monaco-editor
+Resolved package: monaco-editor@0.52.2 (see package-lock.json)
+License: MIT, Copyright (c) 2016 - present Microsoft Corporation
+The upstream license and bundled third-party notices are included unmodified:
+  /licenses/monaco-editor/LICENSE
+  /licenses/monaco-editor/ThirdPartyNotices.txt
+These files are copied from the installed, locked npm package and included
+in both the source repository and the built web distribution.
+
+The complete installed runtime dependency notices are retained at
+/licenses/runtime-dependencies.txt. Packaged Node notices and an SBOM are also
+included in the native release archive under licenses/.
+
+Notes editor and AI tools
+========================
+
+The installed Tiptap, ProseMirror, MCP SDK and Zod dependency tree, including
+shared dependencies, has its upstream license and notice texts retained at:
+  /licenses/notes-dependencies.txt
+Generate and review changes with npm run licenses:notes. These texts are
+included in the source repository and copied into the built web distribution.
+Retain them when distributing the MCP server as well.

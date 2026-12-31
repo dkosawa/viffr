@@ -1,0 +1,46 @@
+.repo-rows{list-style:none;padding:0;margin:0}
+.repo-row{display:flex;align-items:center;gap:8px;width:100%;min-height:45px;padding:7px;background:transparent;border:0;border-radius:5px;color:#cbbdff;font-size:12px;text-align:left}
+.repo-row svg{flex-shrink:0}.repo-row .repo-git-icon{color:#ed8c6a}.repo-row-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.repo-row-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:#d3c9eb}
+.repo-row-status{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;line-height:1.5;color:#91a5bc;font-weight:400}.repo-row-status.status-clean{color:#8cb9a8}.repo-row-status.status-changed{color:#c7b185}.repo-row-status.status-conflict,.repo-row-status.status-unavailable{color:#d99ba5}
+.repo-row:hover,.repo-row[aria-expanded=true]{background:#b39cff16;color:#e3d8ff}
+.repo-details{width:min(720px,calc(100vw - 32px));max-height:85dvh;overflow:auto}.repo-details h2{margin:0;font-size:20px}.repo-details-path{font:11px ui-monospace,monospace;color:#91a5bc;overflow-wrap:anywhere;margin:10px 0}
+.repo-details-tabs{display:flex;gap:6px;margin:14px 0}.repo-details-tabs button{font-size:11px}.repo-details-tabs [aria-pressed=true]{color:#dccbff;background:#b39cff20;border-color:#b39cff50}.repo-details-tabs button:last-child{margin-left:auto}
+.repo-status-branch{font:12px ui-monospace,monospace;overflow-wrap:anywhere;color:#cbbdff}.repo-status-help{font-size:11px;color:#91a5bc}.repo-status-list{list-style:none;padding:0;max-height:340px;overflow:auto}.repo-status-list li{display:flex;gap:12px;border-bottom:1px solid #b39cff18;padding:7px;font:11px ui-monospace,monospace}.repo-status-list code{white-space:pre;color:#e9c075}.repo-status-list span{overflow-wrap:anywhere;min-width:0}
+.repo-remote{border:1px solid #b39cff28;border-radius:6px;padding:12px;margin:10px 0}.repo-remote h3{font-size:12px;color:#cbbdff;margin:0 0 8px}.repo-remote p{font:11px ui-monospace,monospace;overflow-wrap:anywhere;margin:5px 0}.repo-remote p span{color:#91a5bc;margin-right:10px}
+.repo-picker{width:min(650px,calc(100vw - 32px));max-height:90dvh;overflow:auto}.repo-picker h2{font-size:21px;margin:0}.repo-location{display:flex;gap:7px}.repo-location input{flex:1;min-width:0;font:12px ui-monospace,monospace}
+.repo-picker-navigation{display:flex;gap:6px;margin:12px 0}.repo-picker-navigation button{font-size:11px}
+.repo-folder-list{height:260px;overflow:auto;padding:6px;border:1px solid #b39cff30;border-radius:6px;background:#101a25;scrollbar-width:thin}
+.repo-folder-list button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:none;padding:9px;font-size:12px}
+.repo-folder-list button:hover{background:#b39cff14}.repo-folder-list button span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.repo-folder-list p{padding:12px}
+.git-tool{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;background:#111b27;color:#c6d3e3;container-type:inline-size}
+.git-toolbar{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid #b39cff2b;background:linear-gradient(115deg,#b39cff10,transparent);flex-shrink:0}
+.git-toolbar > div{flex:1;min-width:0}.git-toolbar strong{display:block;font-size:12px;font-weight:500;color:#d6caff}.git-toolbar > div span{display:block;font-size:10px;color:#8599b0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.git-toolbar button{font-size:10px;padding:5px 8px;border-color:#b39cff30;background:#b39cff0a}
+.git-main{display:grid;grid-template-columns:minmax(240px,.85fr) minmax(320px,1.4fr);flex:1;min-height:0;min-width:0}
+.git-history{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid #b39cff24}
+.git-section-title{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;font-size:10px;color:#baa6ef;border-bottom:1px solid #b39cff18}.git-section-title span{font-size:9px;color:#8b9cb2}
+.git-commits{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#63527b #111b27}
+.git-commit{display:flex;align-items:center;width:100%;min-width:max-content;height:46px;padding:0 12px 0 0;text-align:left;border:0;border-radius:0;background:transparent;font-size:11px}
+.git-commit > svg{flex-shrink:0}.git-commit-copy{display:flex;flex-direction:column;justify-content:center;min-width:160px;width:220px;flex:1;gap:2px}
+.git-commit-subject{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px;color:#cbd8e5}
+.git-commit-meta{font-size:9px;color:#8b9cb2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}.git-commit-meta code{color:#b7a0eb;margin-right:5px}
+.git-refs{font-size:9px;color:#8dd6c4;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:10px}
+.git-commit:hover{background:#b39cff0c}.git-commit.selected{background:#b39cff1b;box-shadow:inset 2px 0 #b39cff}
+.git-more{display:block;margin:14px auto;font-size:11px;background:#b39cff0a;border-color:#b39cff30}
+.git-inspector{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
+.git-commit-detail{padding:12px 14px;background:#172231;border-bottom:1px solid #b39cff25;flex-shrink:0;max-height:35%;overflow:auto}
+.git-commit-detail h3{font-size:13px;font-weight:500;color:#e1d8f5;line-height:1.5;margin-bottom:7px;overflow-wrap:anywhere}
+.git-commit-info{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:10px;color:#8fa4ba}.git-commit-info code{color:#bfa5f6}
+.git-commit-detail details{font-size:10px;margin-top:8px}.git-commit-detail summary{cursor:pointer;color:#b5a1dd}.git-commit-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 ui-monospace,monospace;color:#b4c1d1}
+.git-parent{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:10px;margin-top:12px;color:#91a5bc}.git-parent select{font-size:10px;padding:3px 5px;max-width:160px;margin-left:5px}
+.git-changed-files{flex-shrink:0;max-height:145px;overflow:auto;padding:6px 8px;border-bottom:1px solid #b39cff20;background:#121c29;scrollbar-width:thin}
+.git-changed-files button{display:flex;align-items:center;gap:9px;width:100%;padding:6px;text-align:left;background:none;border:0;border-radius:4px;font:10px ui-monospace,monospace}
+.git-changed-files button > span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.git-changed-files button:hover,.git-changed-files button.selected{background:#b39cff16}
+.git-change-status{font-size:9px;border:1px solid currentColor;border-radius:3px;min-width:17px;text-align:center;padding:1px;color:#e9c075}.git-change-status.status-A{color:#69e0c5}.git-change-status.status-D{color:#eb9ca9}.git-change-status.status-R{color:#73beff}
+.git-diff{display:flex;flex-direction:column;flex:1;min-width:0;min-height:160px;background:#151c26}
+.git-diff-labels{display:flex;gap:10px;padding:7px 10px;border-bottom:1px solid #b39cff1a;background:#192635;font:10px ui-monospace,monospace}.git-diff-labels span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b0c6d6}
+.git-diff-mode{padding:4px 10px;font-size:9px;color:#8296ab;background:#17212e}
+.git-empty{padding:20px;text-align:center;color:#8fa4bc;font-size:12px;line-height:1.6;margin:auto;overflow-wrap:anywhere}.git-empty h3{font-size:15px;color:#b9aad6;font-weight:500;margin:10px 0}.git-empty p{margin-bottom:8px}.git-empty-icon{font-size:36px;color:#b39cff80}
+.repo-error{margin:8px;padding:10px;font-size:11px;line-height:1.6;color:#e9b5bf;background:#bd6b7a16;border:1px solid #bd6b7a30;border-radius:5px;overflow-wrap:anywhere}
+@container(max-width:700px){.git-main{grid-template-columns:minmax(0,1fr);grid-template-rows:40% 60%}.git-history{border-right:0;border-bottom:1px solid #b39cff24}.git-commit-detail{max-height:100px}.git-changed-files{max-height:90px}.git-diff{min-height:120px}}

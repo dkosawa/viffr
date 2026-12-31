@@ -1,0 +1,169 @@
+@import "./resource-theme.css";
+/* Translucent console panels. Decoration is static and never obscures controls. */
+.workspace-content > .resources {
+  width:220px;
+  padding:0 10px 14px;
+  background:linear-gradient(180deg,#12212b88,transparent 65%),repeating-linear-gradient(0deg,transparent 0 31px,#93c8da05 31px 32px),#101821;
+  border-right:1px solid #8db6ce21;
+  scrollbar-color:#405b6b #101821;
+}
+.workspace-resource-section {
+  position:relative;
+  isolation:isolate;
+  margin:0 0 11px;
+  padding:0 9px 9px;
+  border:1px solid rgb(var(--section-rgb) / .2);
+  border-left:2px solid rgb(var(--section-rgb) / .6);
+  border-radius:3px 12px 3px 12px;
+  background:linear-gradient(125deg,rgb(var(--section-rgb) / .1),rgb(var(--section-rgb) / .025) 75%);
+  box-shadow:inset 0 1px 0 rgb(var(--section-rgb) / .05),-3px 0 15px rgb(var(--section-rgb) / .025);
+}
+.workspace-resource-section::after {
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  bottom:-1px;right:12px;
+  width:23px;height:2px;
+  background:rgb(var(--section-rgb) / .5);
+  box-shadow:0 0 8px rgb(var(--section-rgb) / .2);
+}
+.resource-section-heading {
+  display:flex;align-items:center;gap:7px;
+  min-height:40px;margin:0;padding:7px 0;
+  border-bottom:1px solid rgb(var(--section-rgb) / .14);
+}
+.workspace-resource-section .resource-section-heading h3 {
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  flex:1;min-width:0;margin:0;
+  font-size:11px;font-weight:600;letter-spacing:.65px;
+  color:rgb(var(--section-rgb));
+}
+.workspace-resource-section .resource-section-heading h3 span{color:inherit}
+.resource-section-icon{flex-shrink:0;filter:drop-shadow(0 0 5px rgb(var(--section-rgb) / .18))}
+.resource-section-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.resource-section-actions button {
+  display:grid;place-items:center;width:25px;height:25px;padding:0;
+  border:1px solid rgb(var(--section-rgb) / .22);border-radius:5px;
+  color:rgb(var(--section-rgb));background:rgb(var(--section-rgb) / .06);font-size:18px;
+}
+.resource-section-actions button:hover{background:rgb(var(--section-rgb) / .16);border-color:rgb(var(--section-rgb) / .5)}
+.resource-section-count{font:10px ui-monospace,monospace;color:rgb(var(--section-rgb) / .85)}
+.resource-section-content{padding-top:5px}
+.workspace-resource-section.is-arrangeable.is-expanded{display:flex;flex-direction:column;padding-bottom:12px}
+.is-arrangeable>.resource-section-heading{flex-shrink:0;gap:4px}
+.is-arrangeable>.resource-section-content{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:rgb(var(--section-rgb) / .35) transparent}
+.workspace-resource-section .resource-section-move{display:grid;place-items:center;flex:0 0 14px;align-self:stretch;min-width:0;padding:0;border:0;background:transparent;color:rgb(var(--section-rgb) / .55);cursor:grab;touch-action:none}
+.workspace-resource-section .resource-section-move:hover{color:rgb(var(--section-rgb));background:rgb(var(--section-rgb) / .1)}
+.workspace-resource-section .resource-section-move:active{cursor:grabbing}
+.workspace-resource-section.is-moving-section{opacity:.65}
+.workspace-resource-section[data-drop-placement=before]{box-shadow:0 -3px 0 #93daca}
+.workspace-resource-section[data-drop-placement=after]{box-shadow:0 3px 0 #93daca}
+.resource-section-resizer{position:absolute;bottom:0;left:8px;right:8px;height:10px;display:grid;place-items:center;cursor:row-resize;touch-action:none;user-select:none;border-radius:3px}
+.resource-section-resizer>span{width:34px;height:2px;border-radius:2px;background:rgb(var(--section-rgb) / .4);pointer-events:none}
+.resource-section-resizer:hover,.resource-section-resizer:focus-visible{background:rgb(var(--section-rgb) / .12)}
+.resource-section-resizer:hover>span,.resource-section-resizer:focus-visible>span{background:rgb(var(--section-rgb))}
+.resource-section-resizer:focus-visible{outline:1px solid rgb(var(--section-rgb));outline-offset:0}
+.resource-section-resizer[aria-disabled=true]{cursor:default;opacity:.5}
+.standalone-sidebar-item{--section-rgb:var(--resource-apps);display:flex;align-items:stretch;gap:2px;margin:0 0 6px;padding:3px 4px;border:1px solid rgb(var(--section-rgb) / .18);border-radius:6px;background:rgb(var(--section-rgb) / .04)}
+.standalone-sidebar-item .taskbar-window{flex:1;min-width:0;width:100%;font-size:12px}
+.standalone-sidebar-item .taskbar-window-title{display:block}
+.standalone-sidebar-item .resource-section-move{display:grid;place-items:center;flex:0 0 14px;padding:0;border:0;background:transparent;color:rgb(var(--section-rgb) / .55);cursor:grab;touch-action:none}
+.standalone-sidebar-item .resource-section-move:hover{color:rgb(var(--section-rgb));background:rgb(var(--section-rgb) / .1)}
+/* Recessed slots only for visible desktop windows; raised cards for items available in the sidebar. */
+.standalone-sidebar-item:is(.is-front,.is-open){border-color:#080e14 #1b2732 #293944;background:#0b1219;box-shadow:inset 0 3px 6px #0009,inset 0 1px 2px #000b,0 1px 0 #ffffff06}
+.standalone-sidebar-item:is(.is-front,.is-open) .taskbar-window-title{color:#7e909e}
+.standalone-sidebar-item:is(.is-front,.is-open) .taskbar-window-icon{opacity:.55}
+.standalone-sidebar-item .taskbar-window,.standalone-sidebar-item .taskbar-window:hover{background:transparent}
+.standalone-sidebar-item:is(.is-minimized,.has-no-window){border-color:#617d8d #3c5262 #293b49;background:linear-gradient(180deg,#2c3e4b,#1d2d3a);box-shadow:inset 0 1px 0 #bedcec29,0 3px 6px #0007;color:#e1eaf1}
+.standalone-sidebar-item:is(.is-minimized,.has-no-window):hover{background:linear-gradient(180deg,#344957,#243745);border-top-color:#829dad}
+.standalone-sidebar-item.is-moving-section{opacity:.65}
+.standalone-sidebar-item[data-drop-placement=before]{box-shadow:0 -3px 0 #93daca}
+.standalone-sidebar-item[data-drop-placement=after]{box-shadow:0 3px 0 #93daca}
+.standalone-app-launch{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 8px;padding:8px;font-size:11px;text-align:left;background:transparent}
+.standalone-app-launch>svg{width:16px;height:16px;flex-shrink:0}.standalone-app-launch>span:last-child{margin-left:auto}
+.resource-section-empty{font-size:10px;color:#94a6b7;line-height:1.5;margin:7px 3px 2px}
+.resource-section-planned{font:9px ui-monospace,monospace;color:#a0adbd;border:1px solid #b3c1d21c;border-radius:3px;padding:3px 5px;background:#0d151c55}
+.workspace-resource-section .terminal-item{padding:8px 3px;border-radius:5px;font-size:12px}
+.workspace-resource-section .terminal-item:hover{background:rgb(var(--section-rgb) / .08)}
+.workspace-resource-section .terminal-item > span:last-child > span:first-child{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-resource-section .terminal-item small{font-size:9px;line-height:1.5}
+.workspace-resource-section .files-sidebar-heading{margin:13px 3px 6px;color:#b3c1cf;font-size:9px;letter-spacing:.6px;text-transform:uppercase}
+.workspace-resource-section .files-sidebar-empty{color:#94a6b7;font-size:10px}
+.workspace-resource-section .files-sidebar-item button:hover{background:rgb(var(--section-rgb) / .09)}
+.workspace-resource-section .files-sidebar-heading select{font-size:10px;color:#adc5dc;border-color:rgb(var(--section-rgb) / .2)}
+.workspace-resource-section .host-status{margin:8px 3px;font-size:10px}
+@media(max-width:800px){.workspace-content > .resources{width:180px;padding:0 7px 10px}.workspace-resource-section{padding-inline:7px}.workspace-resource-section .resource-section-heading h3{gap:6px;font-size:10px}.resource-section-actions{gap:4px}.resource-section-planned{font-size:8px;padding:3px}}
+@media(max-width:560px){.workspace-content > .resources{width:160px}.workspace-resource-section .resource-section-heading h3{letter-spacing:0}.resource-section-actions button{width:22px}.resource-section-heading{gap:4px}}
+
+.workspace-resource-section .files-open-browser{color:rgb(var(--section-rgb));background:rgb(var(--section-rgb) / .06);border-color:rgb(var(--section-rgb) / .22)}
+
+.workspace-resource-section.is-collapsed{padding-bottom:0}
+.workspace-resource-section.is-collapsed .resource-section-heading{border-bottom:0}
+.workspace-resource-section .resource-section-toggle{
+  display:flex;align-items:center;gap:6px;min-width:0;width:100%;
+  padding:5px 0;border:0;border-radius:4px;background:transparent;
+  color:inherit;font:inherit;letter-spacing:inherit;text-align:left;
+}
+.workspace-resource-section .resource-section-toggle:hover{background:rgb(var(--section-rgb) / .07)}
+.workspace-resource-section .resource-section-toggle:focus-visible{outline:2px solid rgb(var(--section-rgb));outline-offset:2px}
+.resource-section-chevron{flex-shrink:0;transition:transform 140ms ease}
+.resource-section-toggle[aria-expanded=true] .resource-section-chevron{transform:rotate(90deg)}
+.resource-section-content[hidden]{display:none}
+@media(max-width:560px){.workspace-resource-section .resource-section-toggle{gap:4px}.resource-section-toggle .resource-section-icon{width:14px;height:14px}.resource-section-count{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.resource-section-chevron{transition:none}}
+
+.workspace-content > .resources[hidden]{display:none}
+.workspace-header .workspace-sidebar-toggle {
+  display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;padding:0;
+  border:1px solid rgb(var(--resource-terminals) / .25);border-radius:4px 8px 4px 8px;
+  background:rgb(var(--resource-terminals) / .06);color:rgb(var(--resource-terminals));
+}
+.workspace-header .workspace-sidebar-toggle:hover{background:rgb(var(--resource-terminals) / .15);border-color:rgb(var(--resource-terminals) / .5)}
+
+.workspace-sidebar-resizer {
+  flex:0 0 6px;position:relative;display:flex;align-items:center;justify-content:center;
+  cursor:col-resize;touch-action:none;user-select:none;background:#101821;
+}
+.workspace-sidebar-resizer[hidden]{display:none}
+.workspace-sidebar-resizer > span {
+  width:2px;height:36px;border-radius:2px;background:rgb(var(--resource-terminals) / .3);pointer-events:none;
+}
+.workspace-sidebar-resizer:hover,.workspace-sidebar-resizer.is-resizing,.workspace-sidebar-resizer:focus-visible{background:rgb(var(--resource-terminals) / .12)}
+.workspace-sidebar-resizer:hover > span,.workspace-sidebar-resizer.is-resizing > span,.workspace-sidebar-resizer:focus-visible > span{background:rgb(var(--resource-terminals));box-shadow:0 0 8px rgb(var(--resource-terminals) / .35)}
+.workspace-sidebar-resizer:focus-visible{outline:1px solid rgb(var(--resource-terminals));outline-offset:-1px}
+
+/* Window state is expressed through depth; names and app activity remain the row content. */
+.taskbar-windows{list-style:none;margin:0 0 6px;padding:0 0 6px;border-bottom:1px solid rgb(var(--section-rgb) / .12)}
+.taskbar-window{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:6px 6px;border:0;border-radius:4px;background:transparent;text-align:left;font-size:12px}
+.taskbar-window:hover{background:rgb(var(--section-rgb) / .08)}
+.taskbar-window-icon{display:grid;place-items:center;flex:0 0 16px;color:rgb(var(--section-rgb))}.taskbar-window-icon svg{width:16px;height:16px}
+.taskbar-window-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-resource-section .taskbar-window,.workspace-resource-section .terminal-item{border:1px solid transparent;margin-bottom:5px;border-radius:6px}
+.workspace-resource-section :is(.taskbar-window,.terminal-item):is(.is-front,.is-open){border-color:#080e14 #1b2732 #293944;background:#0b1219;box-shadow:inset 0 3px 6px #0009,inset 0 1px 2px #000b,0 1px 0 #ffffff06}
+.workspace-resource-section :is(.taskbar-window,.terminal-item):is(.is-front,.is-open) .taskbar-window-title,.workspace-resource-section .terminal-item:is(.is-front,.is-open) .terminal-item-copy>span:first-child{color:#7e909e}
+.workspace-resource-section :is(.taskbar-window,.terminal-item):is(.is-front,.is-open)>.taskbar-window-icon,.workspace-resource-section .terminal-item:is(.is-front,.is-open)>.terminal-icon{opacity:.55}
+.workspace-resource-section :is(.taskbar-window,.terminal-item):is(.is-minimized,.has-no-window){border-color:#617d8d #3c5262 #293b49;background:linear-gradient(180deg,#2c3e4b,#1d2d3a);box-shadow:inset 0 1px 0 #bedcec29,0 3px 6px #0007;color:#e1eaf1}
+.workspace-resource-section :is(.taskbar-window,.terminal-item):is(.is-minimized,.has-no-window):hover{background:linear-gradient(180deg,#344957,#243745);border-top-color:#829dad}
+@media(max-width:560px){.taskbar-window{padding:6px 4px}.taskbar-window-title{display:block}}
+.taskbar-window-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.app-status{display:block;font-size:9px;line-height:1.4;color:#8ea0b4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-status-text{display:block;overflow:hidden;text-overflow:ellipsis}
+.app-status>.time-remaining{display:block;color:#a5e6d6;font-variant-numeric:tabular-nums}
+.app-status.tone-working{color:#f2bf6b}.app-status.tone-attention{color:#f58bb0}.app-status.tone-unsaved{color:#8cc4ff}.app-status.tone-error{color:#ff8a80}
+/* Collapsible groups in the file browser (Bookmarks, Recent files). */
+.workspace-resource-section .files-group-toggle{display:flex;align-items:center;gap:5px;min-width:0;padding:3px 2px;margin:0;border:0;border-radius:4px;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left}
+.workspace-resource-section .files-group-toggle:hover{background:rgb(var(--section-rgb) / .07)}
+.workspace-resource-section .files-group-toggle:focus-visible{outline:2px solid rgb(var(--section-rgb));outline-offset:2px}
+.files-group-toggle[aria-expanded=true] .resource-section-chevron{transform:rotate(90deg)}
+.files-group-count{font:9px ui-monospace,monospace;color:rgb(var(--section-rgb) / .8);text-transform:none;letter-spacing:0}
+
+/* The resource list scrolls independently of the pinned application launcher. */
+.workspace-content > .resources{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.workspace-content > .resources[hidden]{display:none}
+.workspace-sidebar-sections{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:0 10px 14px}
+
+.terminal-item-copy{flex:1;min-width:0}
+.workspace-resource-section .app-group-item{margin:4px 0;display:block}
+.app-group-item>.taskbar-window{width:100%}
+.resource-section-toggle>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resource-section-toggle>svg{flex-shrink:0}

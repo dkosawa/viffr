@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+target/
+.env
+.env.*
+!.env.example
+.local/
+*.log
+bin/runtimes/
+runtime-manifest.json
+runtime-manifest.*.tmp
+
+# Generated desktop branding, build resources and installers
+apps/desktop/ui/branding.js
+apps/desktop/ui/brand.png
+apps/desktop/build/
+apps/desktop/dist/
+
+bin/whisper/
+
+# Locally generated workspace artwork
+output/

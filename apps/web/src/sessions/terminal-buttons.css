@@ -1,0 +1,52 @@
+.terminal-buttons-settings { margin-bottom:24px }
+.terminal-buttons-settings table { width:100%; border-collapse:collapse; font-size:12px; color:#bcc8d7 }
+.terminal-buttons-settings th { padding:8px 4px; text-align:left; font-weight:500 }
+.terminal-buttons-settings thead th { font-size:11px; color:#9eabbb }
+.terminal-buttons-settings tr>:not(:first-child) { width:72px; padding:0; text-align:center }
+.terminal-buttons-settings tbody tr { border-top:1px solid #b39cff22 }
+.terminal-buttons-settings tbody .terminal-button-option { border-top:0 }
+.terminal-buttons-settings .terminal-button-option th { padding:0 4px 8px 18px }
+.terminal-buttons-settings strong,.terminal-buttons-settings small { display:block }
+.terminal-buttons-settings strong { font-size:13px; font-weight:550; color:#d8dee9 }
+.terminal-buttons-settings .terminal-button-option strong { font-size:12px; font-weight:500 }
+.terminal-buttons-settings small { margin-top:2px; font-size:11px; color:#9eabbb }
+.settings-dialog .terminal-buttons-settings label { display:grid; place-content:center; min-height:44px; margin:0; cursor:pointer }
+.settings-dialog .terminal-buttons-settings input { width:18px; height:18px; margin:0; accent-color:#b39cff }
+.terminal-view>footer .terminal-commit { order:3; min-height:36px; white-space:nowrap; touch-action:manipulation }
+@media(pointer:coarse) { .terminal-view>footer .terminal-commit { min-height:44px } }
+
+/* Holding a button moves it, so a hold must not select its label, and a small slip must not start a scroll. */
+.terminal-view.terminal-view :is(.terminal-mode>[role=group],.terminal-model,.terminal-auto-approval,.terminal-dictate,.terminal-enter,.terminal-escape,.session-files-button,.terminal-commit) { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none }
+/* Moved buttons follow --order-*. They pack from the left: the built-in gaps assume the built-in order. */
+.terminal-view[data-moved=true] .terminal-voice-buttons { display:contents }
+.terminal-view.terminal-view[data-moved=true] :is(.terminal-auto-approval,.terminal-enter) { margin-left:0 }
+.terminal-view.terminal-view[data-moved=true] .terminal-mode>[role=group] { order:var(--order-chat) }
+.terminal-view.terminal-view[data-moved=true] .terminal-model { order:var(--order-model) }
+.terminal-view.terminal-view[data-moved=true] .terminal-auto-approval { order:var(--order-approve) }
+.terminal-view.terminal-view[data-moved=true] .terminal-dictate { order:var(--order-dictate) }
+.terminal-view.terminal-view[data-moved=true] .terminal-enter { order:var(--order-enter) }
+.terminal-view.terminal-view[data-moved=true] .terminal-escape { order:var(--order-escape) }
+.terminal-view.terminal-view[data-moved=true] .session-files-button { order:var(--order-files) }
+.terminal-view.terminal-view[data-moved=true] .terminal-commit { order:var(--order-commit) }
+.terminal-view[data-moving=true] :is(.terminal-mode,footer) { touch-action:none; cursor:grab }
+.terminal-view[data-dragging] :is(.terminal-mode,footer) { cursor:grabbing; overflow:hidden }
+.terminal-view[data-moving=true] :is(.terminal-mode>[role=group],.terminal-model,.terminal-auto-approval,.terminal-dictate,.terminal-enter,.terminal-escape,.session-files-button,.terminal-commit) { pointer-events:none; outline:1px dashed var(--session-soft); outline-offset:1px }
+.terminal-view.terminal-view.terminal-view.terminal-view[data-dragging=chat] .terminal-mode>[role=group],
+.terminal-view.terminal-view.terminal-view.terminal-view[data-dragging=model] .terminal-model,
+.terminal-view.terminal-view.terminal-view.terminal-view[data-dragging=approve] .terminal-auto-approval,
+.terminal-view.terminal-view.terminal-view.terminal-view[data-dragging=dictate] .terminal-dictate,
+.terminal-view.terminal-view.terminal-view.terminal-view[data-dragging=enter] .terminal-enter,
+.terminal-view.terminal-view.terminal-view.terminal-view[data-dragging=escape] .terminal-escape,
+.terminal-view.terminal-view.terminal-view.terminal-view[data-dragging=files] .session-files-button,
+.terminal-view.terminal-view.terminal-view.terminal-view[data-dragging=commit] .terminal-commit {
+  position:relative; z-index:4; outline:2px solid var(--session-accent); box-shadow:0 6px 18px #000b; background:#22313f;
+}
+/* Floats over the output: a taller footer would resize the terminal. */
+.button-moving { position:relative; z-index:3; flex:none; height:0 }
+.button-moving>div {
+  position:absolute; inset:auto 8px 8px; display:flex; align-items:center; gap:8px; padding:8px 8px 8px 14px;
+  border:1px solid var(--session-edge); border-radius:12px; background:#18232f; color:#e0e9f1; box-shadow:0 6px 22px #0009; font-size:13px;
+}
+.button-moving span { flex:1; min-width:0 }
+.button-moving button { min-height:40px; padding:6px 12px; border-radius:8px; font-size:13px; touch-action:manipulation }
+.button-moving .button-moving-done { border:0; background:var(--session-accent); color:#101722; font-weight:650 }

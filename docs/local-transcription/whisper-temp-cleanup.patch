@@ -1,0 +1,17 @@
+diff --git a/examples/server/server.cpp b/examples/server/server.cpp
+--- a/examples/server/server.cpp
++++ b/examples/server/server.cpp
+@@ -857,6 +857,13 @@
+             // if file is not wav, convert to wav
+             // write to temporary file
+             const std::string temp_filename = generate_temp_filename(sparams.tmp_dir, "whisper-server", ".wav");
++            // Private deployment patch: release both files on every return path,
++            // including decoder failures. Successful requests already remove them.
++            struct audio_cleanup {
++                std::string path;
++                ~audio_cleanup() { std::remove(path.c_str()); std::remove((path + "_temp.wav").c_str()); }
++            } cleanup{temp_filename};
++
+             std::ofstream temp_file{temp_filename, std::ios::binary};
+             temp_file << audio_file.content;
+             temp_file.close();

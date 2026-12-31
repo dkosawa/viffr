@@ -1,0 +1,36 @@
+.account-login { width:100%;height:100dvh;overflow:auto;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#15363c,#0b131d 68%);color:#e5f6f4 }
+.account-login form { width:min(100%,380px);padding:32px;border:1px solid #335458;border-radius:6px 22px;background:#101e29;box-shadow:0 24px 72px #0004 }
+.account-login h1 { font-size:24px;letter-spacing:-.5px;margin:18px 0 }
+.account-login p,.account-settings p { color:#b0c5ce;line-height:1.55;font-size:14px;margin:12px 0 }
+.account-login label,.account-settings label { display:grid;gap:7px;margin:16px 0;font-size:14px }
+.account-login input,.account-settings input { background:#0b151e;color:#f4ffff;border:1px solid #42616c;border-radius:7px;font:inherit;font-size:16px;padding:12px;min-width:0 }
+.account-login output { display:block;font:600 24px monospace;letter-spacing:3px;margin:18px 0;color:#8ee1c4 }
+.account-login button { width:100%;min-height:44px }
+.account-settings form { margin-top:28px;border-top:1px solid #324554;padding-top:20px }
+.account-login [role=alert],.account-settings [role=alert] { color:#ffbf9a }
+.other-workspaces { margin:28px 0 16px }
+.other-workspaces h3 { font-size:14px;color:#aabdc9;margin:0 0 12px }
+.other-workspaces article { opacity:.65;border:1px dashed #50707d;background:#13222e;border-radius:5px 16px;padding:17px 16px;display:flex;align-items:center;gap:10px;color:#d0dee6;cursor:default }
+.other-workspaces strong { overflow-wrap:anywhere;flex:1;font-size:14px }
+.other-workspaces small { color:#aec9d2 }
+.account-visibility { margin-top:24px;padding-top:18px;border-top:1px solid #324554 }
+.account-settings .account-visibility label { display:flex;align-items:center;gap:10px;min-height:38px;margin:3px 0;overflow-wrap:anywhere }
+.account-visibility input[type=checkbox] { width:18px;height:18px;margin:0;accent-color:#89dac4 }
+.other-workspaces small { max-width:45%;overflow-wrap:anywhere }
+@media(max-width:600px){.dashboard:has(.other-workspaces) .workspace-grid .new-workspace-card{height:90px;min-height:90px}}
+.account-access,.review-list { margin:20px 0;border-top:1px solid #324554;padding-top:18px }
+.account-access summary { color:#9bdbc8;cursor:pointer;padding:10px 0 }
+.account-access select,.review-list :is(select,textarea) { background:#0c1723;border:1px solid #47616b;color:#e3eff2;border-radius:7px;padding:10px;width:100%;font:inherit;font-size:16px }
+.review-list textarea { min-height:96px;resize:vertical }
+.review-list article { background:#172632;border:1px solid #334854;border-radius:10px;padding:14px;margin:14px 0;overflow-wrap:anywhere }
+.review-list small { color:#91d7bd }
+.review-list p { white-space:pre-wrap }
+.account-settings .account-access form { margin:12px 0;padding:0;border:none }
+.account-login .review-list { width:min(100%,460px);border:0;padding:0 }
+.account-login .review-list form { width:100% }
+.device-card { display:grid;gap:8px;background:#172632;border:1px solid #334854;border-radius:10px;padding:14px;margin:14px 0 }
+.device-card small { color:#91d7bd;line-height:1.5 }
+.device-card label:has(> input[type=checkbox]) { display:flex;gap:8px;align-items:center }
+.device-card fieldset { border:1px solid #334854;border-radius:8px;display:grid;gap:6px;max-height:240px;overflow:auto }
+.device-card input:not([type=checkbox]),.account-access input:not([type=checkbox]) { background:#0c1723;border:1px solid #47616b;color:#e3eff2;border-radius:7px;padding:10px;width:100%;font:inherit;font-size:16px;box-sizing:border-box }
+.device-card[aria-busy=true] { opacity:.7 }

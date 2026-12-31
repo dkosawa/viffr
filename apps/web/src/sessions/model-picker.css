@@ -1,0 +1,31 @@
+/* Keep the voice panel mounted while the picker is open; it can hold a recording. */
+.terminal-view>footer[data-picking=true]>:not(.model-keys,.terminal-take-control,[role=status]) { display:none }
+.model-keys { order:1; flex:1 0 100%; min-width:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
+.terminal-view>footer .model-keys button { min-width:0; min-height:44px; padding:6px 4px; border-radius:10px; font-size:14px; touch-action:manipulation }
+.terminal-view>footer .model-keys .model-arrow { font-size:18px }
+.model-keys .model-cancel { grid-column:1 / span 2 }
+.terminal-view>footer .model-keys .model-session { grid-column:3 / span 2 }
+.terminal-view>footer .model-keys .model-select {
+  grid-column:3 / span 2; font-weight:650; border:0; background:var(--session-accent); color:#101722;
+}
+.terminal-view>footer .model-keys .model-session~.model-select { grid-column:1 / -1 }
+.terminal-view>footer .model-keys button:disabled { opacity:.48 }
+@container (max-width:460px) {
+  .terminal-mode .terminal-model { padding-inline:7px }
+  .terminal-mode .terminal-model~[role=group] svg { display:none }
+}
+@container (max-width:310px) { .terminal-view[data-chat=true] .terminal-model svg,
+  .terminal-view[data-chat=true] .terminal-auto-approval::after { display:none } }
+.model-queue {
+  display:flex; flex:none; align-items:center; gap:10px; padding:6px 12px;
+  border-bottom:1px solid var(--session-edge); background:var(--session-tint);
+  color:#d7e2ee; font-size:13px; line-height:1.4;
+}
+.model-queue svg { flex:none; width:18px; height:18px; fill:none; stroke:var(--session-soft); stroke-width:1.6; stroke-linecap:round }
+.model-queue strong { color:var(--session-soft); font-weight:600; margin-right:5px }
+.model-queue button {
+  flex:none; margin-left:auto; background:#101923; border:1px solid var(--session-edge); border-radius:8px;
+  padding:7px 12px; min-height:38px; color:var(--session-soft); font-weight:550; cursor:pointer;
+}
+.model-queue button:hover { border-color:var(--session-soft) }
+@media (pointer:coarse) { .model-queue button { min-height:44px } }
