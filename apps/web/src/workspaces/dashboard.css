@@ -50,7 +50,7 @@
 .dashboard .section-chevron,.dashboard .section-count{color:rgb(var(--section-rgb) / .8)}
 .dashboard .section-count{font:10px ui-monospace,monospace}
 .dashboard .card-section-content{padding:0 0 3px 2px}
-.dashboard .card-terminal:hover,.dashboard .quick-file:hover{background:rgb(var(--section-rgb) / .08)}
+.dashboard .quick-file:hover{background:rgb(var(--section-rgb) / .08)}
 .dashboard .card-files-label{color:#a5bbcf}
 .dashboard .card-resource-item{display:flex;align-items:center;gap:7px;width:100%;min-width:0;padding:5px;border:0;background:transparent;text-align:left}
 .dashboard .card-resource-item:not(:disabled){cursor:pointer}

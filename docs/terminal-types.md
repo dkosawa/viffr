@@ -30,8 +30,10 @@ editing a type never affects terminals that are already running.
 Terminals with an AI activity profile show the current task above the console
 and on dashboard cards. The host shortens your prompt; it isn't sent to an AI.
 
-- Prompts must be submitted with Enter through Viffr. Hidden input isn't read,
-  and a collapsed paste appears as its placeholder.
+- Prompts must be submitted with Enter through Viffr. Hidden input isn't read.
+  When a CLI shows only part of a long prompt, or collapses a paste, the host
+  completes it from text pasted through Viffr since the last Enter. That text is
+  kept in memory only, and used only if it matches what's on screen.
 - Short replies such as "yes" or "proceed" keep the current title and restart
   the clock. Bare commands such as `/model` change nothing; `/clear` removes
   the header.

@@ -28,7 +28,6 @@ export interface WorkspaceContext {
 /** Actions the dashboard offers on a workspace card. */
 export interface DashboardActions {
   openTerminal(terminal: TerminalRecord, options?: { dictation?: boolean }): void;
-  showPrompt(terminal: TerminalRecord): void;
   previewPath(workspaceId: string, path: string, kind: 'file' | 'directory'): void;
   openResource(resource: DashboardResource): void;
   openSettings(workspace: DashboardWorkspace, section?: string): void;

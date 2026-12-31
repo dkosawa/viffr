@@ -1,5 +1,4 @@
-.dashboard .card-terminal-row{display:flex;flex-wrap:wrap;gap:2px 4px;padding:3px 0 6px;border-bottom:1px solid #89b8d00c}
-.terminal-graphs{display:flex;gap:4px;flex:0 0 100%;max-width:264px;min-width:0;padding:0 4px;box-sizing:border-box}
+.terminal-graphs{display:flex;gap:4px;max-width:264px;min-width:0;padding:3px 4px 5px;box-sizing:border-box}
 .terminal-graph{--graph-color:#6de5ed;position:relative;flex:1;min-width:0;height:34px;border:1px solid color-mix(in srgb,var(--graph-color) 22%,transparent);border-radius:2px 7px 2px 7px;background:linear-gradient(150deg,color-mix(in srgb,var(--graph-color) 7%,transparent),#07101988);color:var(--graph-color);cursor:crosshair;outline-offset:2px}
 .graph-memoryBytes{--graph-color:#b49aff}.graph-tokens{--graph-color:#edc982}
 .terminal-graphs:has(> .terminal-graph:only-child){max-width:168px}

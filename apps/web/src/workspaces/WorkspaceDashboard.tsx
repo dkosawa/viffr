@@ -8,7 +8,6 @@ import { CardCarousel } from "../sessions/CardCarousel.tsx";
 import type { DashboardWorkspace as WorkspaceRecord } from "../../../../packages/connections/index.ts";
 import type { TerminalRecord } from "../../../../packages/sessions/index.ts";
 import { useWorkspaceReorder } from "./useWorkspaceReorder.ts";
-import { LastPromptDialog } from "../sessions/LastPromptDialog.tsx";
 import "./dashboard.css";
 import type { DashboardResource } from "./DashboardResourcePreview.tsx";
 
@@ -86,10 +85,9 @@ function WorkspaceCard({ workspace, onOpen, onDelete, disabled, reorder, movable
 // Memoized: hidden dashboards and kept workspaces skip re-rendering while another view is active.
 export const WorkspaceDashboard = memo(function WorkspaceDashboard({ selectedId, onSelect, workspaces, onCreate, onOpen, onPreview, onTerminal, onWindow, onDelete, onMove, disabled, onResource, onThemeSave, onReconnect }: DashboardProps) {
   const reorder = useWorkspaceReorder(workspaces, disabled, onMove);
-  const [promptTerminal, setPromptTerminal] = useState<TerminalRecord | null>(null);
   const [theme, setTheme] = useState<WorkspaceRecord | null>(null);
   const [settings, setSettings] = useState<{ workspace: WorkspaceRecord; section?: string } | null>(null);
-  const actions = useMemo<DashboardActions>(() => ({ openTerminal: onTerminal, showPrompt: setPromptTerminal, previewPath: onPreview,
+  const actions = useMemo<DashboardActions>(() => ({ openTerminal: onTerminal, previewPath: onPreview,
     openResource: onResource, openSettings: (workspace, section) => setSettings({ workspace, section }), openWindow: (workspace, resourceId) => onWindow(workspace.id, resourceId) }), [onTerminal, onWindow, onPreview, onResource]);
   const last = workspaces.at(-1);
   const phone = usePhoneSize();
@@ -120,6 +118,5 @@ export const WorkspaceDashboard = memo(function WorkspaceDashboard({ selectedId,
     </div>
     {theme && <WorkspaceThemeDialog workspace={theme} onSave={onThemeSave} onClose={() => setTheme(null)}/>}
     {settings && <WorkspaceSettingsDialog workspaceId={settings.workspace.id} workspaceName={settings.workspace.name} initialSection={settings.section} onClose={() => setSettings(null)}/>}
-    {promptTerminal && <LastPromptDialog key={`${promptTerminal.workspaceId}/${promptTerminal.id}`} terminal={promptTerminal} onClose={() => setPromptTerminal(null)} />}
   </div>;
 });

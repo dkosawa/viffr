@@ -942,14 +942,17 @@ test('terminal dock actions, tap-to-dictate, touch scrolling and copying', brows
       await evaluate('voiceTest.control=false');
       await until("voiceTest.writes.some(x=>x.action==='release')");
       await openCard('Stock Scout');
-      await until("!!document.querySelector('.terminal-take-control') && document.querySelector('.terminal-enter').disabled");
+      // Reconnect now briefly uses the same button style.
+      await until("document.querySelector('.terminal-take-control')?.textContent==='Take control' && document.querySelector('.terminal-enter').disabled");
       assert.equal(await evaluate('voiceTest.handoffs'), 1, 'resuming respects a takeover on the desktop');
       assert.equal(await evaluate('voiceTest.clients.length'), 1);
       await click('Take control');
       await until("!document.querySelector('.terminal-enter').disabled");
       await minimize();
       assert.equal(await evaluate('voiceTest.control'), false, 'dismissing the preview releases explicit control');
-      assert.deepEqual(await evaluate('voiceTest.errors'), []);
+      // xterm's canvas add-on resizes its canvas inside its own observer. The browser finishes one frame later.
+      const notice = 'ResizeObserver loop completed with undelivered notifications.';
+      assert.deepEqual((await evaluate('voiceTest.errors')).filter(error => !query.includes('canvas') || error !== notice), []);
       await cdp('Emulation.setTouchEmulationEnabled', {enabled:false});
     }
     // Native Linux Chrome MediaRecorder, with a synthetic microphone source (no speech API).
@@ -2009,7 +2012,7 @@ test('an AI task header and dashboard line follow the prompt without resizing th
   withDashboard(async ({ cdp, load, openCard, evaluate, until }) => {
     const set = (id, state, rest = {}) => evaluate('sessionStorage.setItem("taskFixture", ' + JSON.stringify(JSON.stringify({
       activity: { state: state === 'finished' ? 'quiet' : state, source: 'screen', observedAt: 0 },
-      task: { id, title: 'Fix the login bug on Safari', text: 'Okay, fix the login bug on Safari.\nThen run the tests.', state, startedAt: Date.now() - 125000, ...rest } })) + ')');
+      task: { id, title: 'Fix the login bug on Safari', text: 'Okay, fix the login bug on Safari.\nThen run the tests.', state, startedAt: Date.now() - 140000, ...rest } })) + ')');
     const row = "document.querySelector('.card-resource-item[title^=\"Stock Scout\"] .card-resource-copy')?.innerText";
     for (const width of [1080, 390]) {
       await cdp('Emulation.setDeviceMetricsOverride', { width, height: 840, deviceScaleFactor: 1, mobile: width === 390 });
@@ -2033,10 +2036,36 @@ test('an AI task header and dashboard line follow the prompt without resizing th
       await until("/Finished\\s+in 2m/.test(document.querySelector('.session-task')?.innerText)");
       await evaluate("document.querySelector('.task-close').click()");
       await until("!document.querySelector('.session-task')");
+      await load('?taskFixture'); await openCard('Stock Scout'); await delay(1500);
+      assert.equal(await evaluate("!!document.querySelector('.session-task')"), false, 'it stays closed after a reload');
       await set('two' + width, 'working');
       await until("!!document.querySelector('.session-task')");
       assert.deepEqual(await evaluate('voiceTest.errors'), []);
     }
+  }));
+
+test('dashboard terminals show their graphs and offer the last prompt and rename', browserOptions, () =>
+  withDashboard(async ({ cdp, load, evaluate, click, until }) => {
+    await load('?taskFixture');
+    const samples = [1, 2, 3].map(i => ({ at: Date.now() + i * 1000, cpuPercent: i * 10, memoryBytes: 1e6, tokens: null }));
+    await evaluate('sessionStorage.setItem("taskFixture", ' + JSON.stringify(JSON.stringify({ telemetry: { samples, tokenReason: '' } })) + ')');
+    await until("!!document.querySelector('.terminal-graphs[aria-label^=\"Stock Scout\"] .graph-cpuPercent .graph-trace')");
+    assert.equal(await evaluate("document.querySelectorAll('.terminal-graphs .graph-memoryBytes').length"), 0, 'CPU only until a type chooses more');
+    if (process.env.VIFFR_TEST_SHOTS) writeFileSync(join(process.env.VIFFR_TEST_SHOTS, 'dashboard.png'), Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64'));
+    const menu = async item => {
+      await evaluate("document.querySelector('.card-resource-item[title^=\"Stock Scout\"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 80, clientY: 120 }))");
+      await until("!!document.querySelector('[role=menu]')"); await click(item);
+    };
+    await menu('View last prompt');
+    await until("document.querySelector('.last-prompt-text')?.textContent==='Compare the options'");
+    await click('Close last prompt'); await until("!document.querySelector('.last-prompt-dialog')");
+    await menu('Rename…');
+    await until("!!document.querySelector('dialog input')");
+    await evaluate("(()=>{const i=document.querySelector('dialog input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'Market watch');i.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await evaluate("document.querySelector('dialog form').requestSubmit()");
+    await until("!document.querySelector('dialog') && !!document.querySelector('.card-resource-item[title^=\"Market watch\"]')");
+    assert.equal(await evaluate('voiceTest.opens'), 0, 'the menu never opens the terminal');
+    assert.deepEqual(await evaluate('voiceTest.errors'), []);
   }));
 
 test('a desktop click on a live Codex OSC 8 debate opens the workspace verdict', browserOptions, () =>

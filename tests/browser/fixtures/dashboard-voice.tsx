@@ -68,6 +68,8 @@ window.fetch = async (input, init) => {
   if (liveTranscription && String(input).includes('/api/dictation/')) return nativeFetch(input, init);
   const path = String(input);
   if (path.startsWith('data:audio/')) return nativeFetch(input, init);
+  if (/^\/api\/terminals\/t\/prompt\?/.test(path)) return Response.json({ prompt: { text: 'Compare the options', submittedAt: new Date().toISOString(), source: 'visible-input', truncated: false } });
+  if (/^\/api\/terminals\/t\/rename\?/.test(path)) { terminal = { ...terminal, name: JSON.parse(String(init?.body)).name }; return Response.json(terminal); }
   if (path === '/api/auth/status') return Response.json({ tag: 'fixture' });
   if (path === '/api/auth/feedback') {
     if (new Headers(init?.headers).get('x-viffr-session') !== 'fixture') return Response.json({}, {status: 403});

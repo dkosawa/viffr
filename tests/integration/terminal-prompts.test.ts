@@ -80,6 +80,18 @@ test("corrupt saved prompt data stays intact while input continues", async t => 
   assert.equal(readFileSync(path, "utf8"), "broken");
 });
 
+test("a collapsed paste is saved in full, and pastes from an earlier or abandoned draft are not", async t => {
+  const { store, request } = fixture(t);
+  const paste = (text: string) => store.write({ ...request, commandId: "paste-" + text.length, data: `\x1b[200~${text}\x1b[201~` });
+  const enter = (commandId: string) => store.write({ ...request, commandId, snapshot: async () => snapshot("› [Pasted text #1 +3 lines]") });
+  await paste("first\nlong\npaste"); await enter("one");
+  assert.equal(store.read("runtime-1")?.text, "first\nlong\npaste");
+  await enter("two");
+  assert.equal(store.read("runtime-1")?.text, "[Pasted text #1 +3 lines]");
+  await paste("abandoned draft"); await store.write({ ...request, commandId: "cancel", data: "\x03" }); await enter("three");
+  assert.equal(store.read("runtime-1")?.text, "[Pasted text #1 +3 lines]");
+});
+
 test("Grok captures wrapped visible text inside its box and skips credentials and menus", async () => {
   const box = "  ╭────────────────────╮\r\n  │ ❯ Review the       │\r\n  │   code\x1b7           │\r\n  ╰──── Auto ──────────╯\x1b8";
   assert.equal((await promptFromSnapshot("grok", snapshot(box)))?.text, "Review the code");

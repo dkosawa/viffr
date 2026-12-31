@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { promptCursor, resourceId } from "../../packages/sessions/index.ts";
 import type { TerminalProfile, TerminalPrompt, TerminalUpdate } from "../../packages/sessions/index.ts";
 import { readJson, writeJson } from "./storage.ts";
-import { visiblePrompt } from "./prompt-text.ts";
-import type { VisiblePrompt, PromptLine } from "./prompt-text.ts";
+import { visiblePrompt, withPastes } from "./prompt-text.ts";
+import type { CapturedPrompt, PromptLine, VisiblePrompt } from "./prompt-text.ts";
 
-export async function promptFromSnapshot(profile: TerminalProfile, snapshot: TerminalUpdate): Promise<VisiblePrompt | null> {
+export async function promptFromSnapshot(profile: TerminalProfile, snapshot: TerminalUpdate): Promise<CapturedPrompt | null> {
   if (snapshot.version !== 1 || typeof snapshot.snapshot !== "string" || snapshot.snapshot.length > 8 * 1024 * 1024
       || !Number.isInteger(snapshot.cols) || snapshot.cols < 2 || snapshot.cols > 400
       || !Number.isInteger(snapshot.rows) || snapshot.rows < 2 || snapshot.rows > 200) return null;
@@ -23,7 +23,7 @@ export async function promptFromSnapshot(profile: TerminalProfile, snapshot: Ter
       return { text: line?.translateToString(!nextWrapped) ?? "", wrapped: line?.isWrapped ?? false, hidden };
     });
     const cursor = promptCursor(profile, buffer);
-    return visiblePrompt(profile, lines, cursor.row, cursor.column);
+    return visiblePrompt(profile, lines, cursor.row, cursor.column, screen.cols);
   } finally { screen.dispose(); }
 }
 
@@ -38,6 +38,8 @@ export interface PromptWriteResult { promptWarning?: string; promptChecked?: boo
 export class TerminalPrompts {
   private readonly root: string;
   private readonly queues = new Map<string, Promise<unknown>>();
+  /** Text pasted since the last Enter, in memory only. Used solely to complete a prompt the CLI shows part of. */
+  private readonly pastes = new Map<string, string[]>();
   private readonly submitted: (runtimeId: string, text: string, now: number) => void;
   constructor(root: string, submitted: TerminalPrompts["submitted"] = () => {}) { this.root = root; this.submitted = submitted; }
   private path(runtimeId: string) { return join(this.root, "runtimes", resourceId(runtimeId), "last-prompt.json"); }
@@ -64,9 +66,21 @@ export class TerminalPrompts {
     void operation.finally(() => { if (this.queues.get(runtimeId) === operation) this.queues.delete(runtimeId); }).catch(() => {});
     return operation;
   }
+  private remember(runtimeId: string, data: string) {
+    // Enter, Ctrl+C and Ctrl+U end or empty the draft.
+    if (/^[\r\n\x03\x15]$/.test(data)) { this.pastes.delete(runtimeId); return; }
+    const pasted = [...data.matchAll(/\x1b\[200~([\s\S]*?)\x1b\[201~/g)].map(match => match[1]!);
+    if (!pasted.length) return;
+    const next = [...this.pastes.get(runtimeId) ?? [], ...pasted];
+    this.pastes.delete(runtimeId);
+    if (next.length <= 50 && next.reduce((size, text) => size + text.length, 0) <= 64_000) this.pastes.set(runtimeId, next);
+    if (this.pastes.size > 64) this.pastes.delete(this.pastes.keys().next().value!);
+  }
   private async submit(input: WriteRequest): Promise<PromptWriteResult> {
     const enter = input.data === "\r" || (input.profile === "shell" && input.data === "\n");
-    if (!input.capture || !enter) { await input.send(); return {}; }
+    if (!input.capture || !enter) { await input.send(); this.remember(input.runtimeId, input.data); return {}; }
+    const pastes = this.pastes.get(input.runtimeId) ?? [];
+    this.pastes.delete(input.runtimeId);
     let previous: SavedPrompt | null = null, candidate: VisiblePrompt | null = null;
     let warning: string | undefined;
     let repeated = false;
@@ -77,7 +91,8 @@ export class TerminalPrompts {
       if (!repeated) {
         const snapshot = await input.snapshot();
         if (snapshot.runtimeId !== input.runtimeId || !snapshot.control || snapshot.state !== "running") throw new Error("Input ownership changed");
-        candidate = await promptFromSnapshot(input.profile, snapshot);
+        const captured = await promptFromSnapshot(input.profile, snapshot);
+        candidate = captured && withPastes(captured, pastes);
       }
     } catch { warning = "Input was sent, but the last prompt could not be captured."; }
     // Never save a candidate when the keeper rejects the write. Never retry the keystroke here.

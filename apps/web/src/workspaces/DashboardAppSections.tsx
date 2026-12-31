@@ -9,6 +9,7 @@ import { appSidebarEntries } from './StandaloneAppItems.tsx';
 import type { DashboardActions } from '../apps/services.ts';
 import { workspaceApi } from './api.ts';
 import { StatusLine, WindowItemIcon } from './taskbar.tsx';
+import { DashboardTerminalGraphs } from '../sessions/TerminalGraphs.tsx';
 import { SessionTaskLine } from '../sessions/SessionTask.tsx';
 import { activityLabels, activityState } from '../sessions/ActivityIndicator.tsx';
 import { DashboardTerminalActions } from '../sessions/DashboardTerminalActions.tsx';
@@ -54,7 +55,7 @@ export function DashboardAppSections({ workspace, actions }: { workspace: Dashbo
       {!entry.grouped && <svg className="card-resource-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>}
     </button>;
     if (terminal) return <DashboardTerminalActions key={entry.resourceId} resourceId={entry.resourceId} terminal={terminal}
-      services={sessions} offline={offline} onOpen={actions.openTerminal}>{button}</DashboardTerminalActions>;
+      services={sessions} offline={offline} onOpen={actions.openTerminal}>{anchor => <>{button(anchor)}<DashboardTerminalGraphs terminal={terminal} offline={offline}/></>}</DashboardTerminalActions>;
     return Actions ? <Actions key={entry.resourceId} resourceId={entry.resourceId} services={isTerminal ? sessions : undefined}>{button()}</Actions> : button();
   };
   const flat = entries.filter(entry => !entry.grouped);

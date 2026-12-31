@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { TerminalPrompt, TerminalRecord } from "../../../../packages/sessions/index.ts";
 import { sessionApi } from "./api.ts";
 
@@ -23,7 +24,9 @@ export function LastPromptDialog({ terminal, onClose }: { terminal: TerminalReco
     try { await navigator.clipboard.writeText(prompt.text); setCopyStatus("Copied"); }
     catch { setCopyStatus("Copy was unavailable. Select the prompt text to copy it manually."); }
   }
-  return <dialog className="create-dialog last-prompt-dialog" ref={dialog} aria-labelledby="last-prompt-title" onCancel={event => { event.preventDefault(); onClose(); }}>
+  // Outside the row that opened it, so clicks here never act on the row.
+  return createPortal(<dialog className="create-dialog last-prompt-dialog" ref={dialog} onClick={event => event.stopPropagation()}
+    onContextMenu={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()} aria-labelledby="last-prompt-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="dialog-heading"><h2 id="last-prompt-title">Last prompt</h2><button type="button" className="quiet-button" onClick={onClose} aria-label="Close last prompt">×</button></div>
     <p className="last-prompt-terminal">{terminal.name}</p>
     {loading ? <p role="status">Loading prompt…</p> : error ? <p role="alert" className="form-error">{error}</p> : prompt ? <>
@@ -33,5 +36,5 @@ export function LastPromptDialog({ terminal, onClose }: { terminal: TerminalReco
       {prompt.truncated && <p className="form-error">This capture may be incomplete.</p>}
     </> : <p>No prompt captured yet. Submit a visible prompt with Enter in this app. Viffr recognizes Shell, Codex, Claude Code, Antigravity and Grok CLI prompts.</p>}
     <div className="dialog-buttons"><span role="status" className="prompt-copy-status">{copyStatus}</span>{prompt && <button type="button" onClick={() => void copy()}>Copy prompt</button>}<button type="button" onClick={onClose}>Close</button></div>
-  </dialog>;
+  </dialog>, document.body);
 }

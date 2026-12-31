@@ -108,10 +108,6 @@ header>div{min-width:0}header h2{overflow:hidden;text-overflow:ellipsis;white-sp
 .card-session>summary{font-size:11px;gap:6px;min-height:29px;color:#aebfd0}
 .session-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card-session .section-count{margin-left:0}
-.card-terminals{margin:1px 0 5px 7px;padding-left:10px;border-left:1px solid #354557}
-.card-terminal{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:29px;text-align:left;border:0;background:transparent;padding:5px;font-size:11px}
-.card-terminal:hover{background:#253240}.card-terminal-name{min-width:0;display:flex;align-items:center;gap:8px}
-.terminal-name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .terminal-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;border-radius:6px;background:#91a8bd12;color:#afc2d4}
 .terminal-icon-codex{background:transparent}.terminal-icon-claude{background:#d9775714}
 .terminal-icon svg,.terminal-icon img{display:block;flex-shrink:0}
@@ -166,8 +162,6 @@ header>div{min-width:0}header h2{overflow:hidden;text-overflow:ellipsis;white-sp
 .workspace-header .header-context{flex-basis:auto;gap:14px}
 .workspace-header .header-context h2{font-size:14px}
 .workspace-header .dashboard-back{font-size:11px;padding:6px 9px}
-.card-terminal-row{display:flex;align-items:center;gap:4px;min-width:0}
-.card-terminal-row .card-terminal{flex:1;min-width:0;width:auto}
 .last-prompt-dialog{width:min(720px,calc(100vw - 32px));max-height:90dvh;overflow:auto}
 .last-prompt-dialog .dialog-heading{margin-bottom:4px;gap:16px}.last-prompt-dialog .dialog-heading h2{margin:0}
 .last-prompt-terminal{overflow-wrap:anywhere}.last-prompt-text{max-height:45dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #354957;border-radius:9px;background:#111923;color:#dfebe8;font:13px/1.65 ui-monospace,monospace;user-select:text}

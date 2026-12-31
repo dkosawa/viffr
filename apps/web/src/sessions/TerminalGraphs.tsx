@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { terminalGraphs } from '../../../../packages/sessions/index.ts';
 import type { TerminalMetricSample, TerminalRecord } from '../../../../packages/sessions/index.ts';
+import { useSessions } from './useSessions.ts';
+import { terminalTypeOf, useTerminalTypes } from './useTerminalTypes.ts';
 import type { TerminalGraphChoice } from '../../../../packages/sessions/index.ts';
 import { cpuActivity, graphCeiling, graphSamples } from './graph-data.ts';
 import type { GraphMetric } from './graph-data.ts';
@@ -51,6 +54,13 @@ function Graph({ metric, label, samples, reason, stale }: { metric: Metric; labe
     </svg>
     {active && <span className="graph-readout">{value === null ? reason : `${new Date(sample!.at).toLocaleTimeString()}${scale ? ` · scale ${scale}` : ''}${stale ? ' · last known' : ''}`}</span>}
   </div>;
+}
+
+/** Subscribes to samples itself, so the rest of the dashboard doesn't redraw every second. */
+export function DashboardTerminalGraphs({ terminal, offline }: { terminal: TerminalRecord; offline: boolean }) {
+  const { terminals } = useSessions(terminal.workspaceId), { index } = useTerminalTypes(terminal.workspaceId);
+  const record = terminals.find(item => item.id === terminal.id && item.runtimeId === terminal.runtimeId);
+  return record && record.state === 'running' ? <TerminalGraphs terminal={record} visible={terminalGraphs(terminalTypeOf(record, index.types))} offline={offline}/> : null;
 }
 
 export function TerminalGraphs({ terminal, visible, offline }: { terminal: TerminalRecord; visible: TerminalGraphChoice; offline: boolean }) {

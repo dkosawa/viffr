@@ -39,6 +39,7 @@ import { viffApi } from '../viffs/api.ts';
 import { VIFF_START_WINDOW, viffWindowId } from '../viffs/viff-windows.ts';
 import { DebateUpdates } from './DebateUpdates.tsx';
 import { SessionTaskHeader } from './SessionTask.tsx';
+import { TerminalFollow } from './terminal-follow.ts';
 import { attachSessionFiles, debatePickerLabel, sessionViff, terminalLinkPath } from './terminal-files.ts';
 import { FileTransferDialog } from '../files/FileTransfer.tsx';
 import { AttachmentSources, AttachmentTray, useSessionAttachments } from './SessionAttachments.tsx';
@@ -149,13 +150,23 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
     const mac = browserIsMac();
     terminal.attachCustomKeyEventHandler(event => !isTerminalPasteKey(event, mac));
     const screen = container.current;
+    const follow = new TerminalFollow(terminal), following = new AbortController();
+    const listen = (target: EventTarget, type: string, run: (event: Event) => void) =>
+      target.addEventListener(type, run, { capture: true, passive: true, signal: following.signal });
+    for (const type of ['wheel', 'touchmove']) listen(screen, type, follow.gesture);
+    listen(screen, 'keydown', event => { if (/^(?:Page|Home|End|Arrow)/.test((event as KeyboardEvent).key) && (event as KeyboardEvent).shiftKey) follow.gesture(); });
+    listen(screen, 'pointerdown', () => follow.hold(true));
+    for (const type of ['pointerup', 'pointercancel', 'blur']) listen(window, type, () => follow.hold(false));
+    // Added after open(), so xterm has already applied this scroll.
+    terminal.element!.querySelector('.xterm-viewport')!.addEventListener('scroll', follow.settle, { signal: following.signal });
+    terminal.onResize(follow.settle); terminal.onWriteParsed(follow.settle);
     // A full refresh briefly empties xterm before it parses the replacement.
     // A card opened in that interval should show the completed screen.
     let painting: Promise<void> | undefined;
     const visibleOutput = () => active ? terminalCardText(terminal.buffer.active, terminal.rows) : '';
     terminalScreens.set(screen, () => painting ? painting.then(visibleOutput) : visibleOutput());
     let disposeRenderer: (() => void) | undefined;
-    let rendererFrame: number | undefined;
+    let rendererFrame: number | undefined, visibleTimer: ReturnType<typeof setTimeout> | undefined;
     const setRenderer = (name: string) => { renderer.current = name; screen.dataset.renderer = name; };
     blurTerminal.current = () => terminal.blur();
     const disposeQueries = suppressViewQueryReplies(terminal.parser);
@@ -218,7 +229,8 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
     const observer = new ResizeObserver(([entry]) => {
       const wasHidden = hidden;
       hidden = !entry || entry.contentRect.width === 0 || entry.contentRect.height === 0;
-      setViewVisible(!hidden);
+      // Rendering here would change the layout again before this delivery ends.
+      visibleTimer ??= setTimeout(() => { visibleTimer = undefined; if (active) setViewVisible(!hidden); });
       terminal.options.disableStdin = !canInput() || dictationInFlight;
       if (hidden) { parkTimer ??= setTimeout(park, parkAfterMs); return; }
       clearTimeout(parkTimer); parkTimer = undefined;
@@ -489,7 +501,11 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
       document.removeEventListener('visibilitychange', wake);
       attachment?.disconnect(); blurTerminal.current = () => {}; observer.disconnect(); disposeQueries();
       container.current?.removeEventListener('keydown', keyTiming, true); renderTiming.dispose(); disposeTouchScroll();
-      disposeRenderer?.(); terminal.dispose();
+      following.abort(); clearTimeout(visibleTimer);
+      disposeRenderer?.();
+      // xterm schedules viewport work for the next frame that fails on a disposed terminal.
+      terminal.element?.remove();
+      requestAnimationFrame(() => setTimeout(() => terminal.dispose()));
     };
   }, [record.workspaceId, record.id, record.runtimeId, onChanged, submitted]);
   async function insertDictation(text?: string) {

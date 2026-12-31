@@ -27,15 +27,26 @@ function TaskState({ terminal, offline }: { terminal: TerminalRecord; offline?: 
     <span role="status">{phaseLabels[phase]}</span> <Elapsed task={task} live={phase === 'working' || phase === 'attention'}/></span>;
 }
 
-// Kept outside the component so reopening a terminal window doesn't bring a closed header back.
-const closed = new Map<string, string>();
+const closedKey = 'viffr.closedTaskHeaders';
+/** Closed headers stay closed in this browser after reopening the terminal or reloading. */
+function closedTasks(): [string, string][] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(closedKey) ?? '[]');
+    return Array.isArray(saved) ? saved.filter((item): item is [string, string] => Array.isArray(item) && item.length === 2 && item.every(value => typeof value === 'string')) : [];
+  } catch { return []; }
+}
+function closeTask(runtimeId: string, taskId: string) {
+  try { localStorage.setItem(closedKey, JSON.stringify([...closedTasks().filter(([id]) => id !== runtimeId), [runtimeId, taskId]].slice(-100))); }
+  catch { /* Private browsing: it stays closed until this view is reopened. */ }
+}
 
 /** What this session was asked to do. One fixed line, so progress never resizes the terminal. */
 export function SessionTaskHeader({ terminal }: { terminal: TerminalRecord }) {
   const { task, runtimeId } = terminal, details = useId();
-  const [, redraw] = useState(0), [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [closed, setClosed] = useState(() => closedTasks().find(([id]) => id === runtimeId)?.[1]);
   useEffect(() => { setOpen(false); }, [task?.id]);
-  if (!task || closed.get(runtimeId) === task.id) return null;
+  if (!task || closed === task.id) return null;
   return <section className="session-task" aria-label="Current task" onKeyDown={event => {
     if (event.key === 'Escape' && open) { event.stopPropagation(); setOpen(false); }
   }}>
@@ -44,7 +55,7 @@ export function SessionTaskHeader({ terminal }: { terminal: TerminalRecord }) {
       <TaskState terminal={terminal}/><span className="task-title">{task.title}</span>
     </button>
     <button type="button" className="task-close" aria-label="Close task header" title="Close until your next prompt" onPointerDown={event => event.preventDefault()}
-      onClick={() => { closed.set(runtimeId, task.id); redraw(value => value + 1); }}>×</button>
+      onClick={() => { closeTask(runtimeId, task.id); setClosed(task.id); }}>×</button>
     <div id={details} className="task-details" hidden={!open} tabIndex={0}>{task.text}</div>
   </section>;
 }
