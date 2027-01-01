@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ensurePrivateDirectory } from '../apps/host/platform/index.ts';
+import { createPrivateFile, ensurePrivateDirectory } from '../apps/host/platform/index.ts';
 import { DictationService } from '../apps/host/dictation.ts';
 import { newTranscriptionProfile, parseDictationConfiguration, parseTranscriptionProfile, transcriptionAdapters } from '../packages/transcription/index.ts';
 import { transcriptionRegistry } from '../apps/host/transcription/adapters.ts';
@@ -76,7 +76,7 @@ test('versioned settings redact credentials, isolate profile secrets, and clear 
 test('version-1 cloud and local settings migrate in memory without destructive rewrites', t => {
   const { root, service } = fixture(t);
   const old = { version: 1, revision: 4, enabled: true, provider: 'local', endpoint: local.endpoint, model: 'legacy', apiKey: 'old-secret' };
-  const path = join(root, 'dictation.json'); writeFileSync(path, JSON.stringify(old), { mode: 0o600 });
+  const path = join(root, 'dictation.json'); createPrivateFile(path, JSON.stringify(old));
   const migrated = service.settings(); assert.equal(migrated.version, 2); assert.equal(migrated.revision, 4); assert.equal(migrated.providers[0]!.auth.type, 'bearer');
   assert.equal(JSON.parse(readFileSync(path, 'utf8')).version, 1);
   service.save({ ...migrated }); const stored = JSON.parse(readFileSync(path, 'utf8'));
