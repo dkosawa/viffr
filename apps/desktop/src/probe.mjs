@@ -51,9 +51,17 @@ export function check(port) {
 }
 
 // A timeout, unrelated HTTP server or broken handshake must never trigger installation.
-export async function connectLocal(port, start, probe = check) {
-  try { await probe(port); return; }
-  catch (error) { if (!start || error.code !== 'ECONNREFUSED') throw error; }
+export async function connectLocal(port, start, probe = check, upgrade) {
+  let running = true;
+  try { await probe(port); }
+  catch (error) {
+    if (!start || error.code !== 'ECONNREFUSED') throw error;
+    running = false;
+  }
+  // Never race an upgrade against the old dashboard, which stays reachable
+  // while the new release is being extracted.
+  if (await upgrade?.(port, running)) return probe(port);
+  if (running) return;
   // A launcher can still be waiting for subprocess handles to close after
   // the dashboard is usable. Never navigate until the identity check passes.
   const started = start(port).then(() => true);

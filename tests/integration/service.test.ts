@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { managedStatus } from '../../apps/host/platform/desktop.ts';
 import { readConfig, writeConfig } from '../../apps/host/service/config.ts';
 import type { TailscaleSettings } from '../../packages/contracts/index.ts';
 import { prepareRuntimeCleanup } from '../../apps/host/runtime-cleanup.ts';
@@ -124,6 +125,10 @@ test('release-to-development handoff preserves a live terminal and manages its o
     const info = await api<{ versions: { service: string; node: string } }>('/api/host');
     assert.equal(info.versions.service, '0.1.0-alpha.37');
     assert.equal(info.versions.node, process.versions.node);
+    const { hostId } = await api<{ hostId: string }>('/api/workspace-state/catalog');
+    assert.ok(hostId);
+    assert.equal(await managedStatus(webPort, hostId), info.versions.service);
+    await assert.rejects(managedStatus(webPort, 'another-machine'), /409/);
     assert.match(await (await fetch(base)).text(), /Release fixture/);
     assert.equal((await fetch(base + '/api/host')).status, 403);
     assert.equal((await fetch(base + '/api/host', { headers: { 'x-workspace-client': '1', origin: 'https://evil.example' } })).status, 403);

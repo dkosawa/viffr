@@ -85,7 +85,9 @@ If the hashes differ, discard that download.
 
 ### Already have Viffr?
 
-**Desktop and the service update separately.** Updating Desktop keeps your
+**Upcoming Desktop builds** · Opening an updated Desktop automatically upgrades an older, registered full service on this computer. Your workspaces and terminal sessions stay in place. The [Desktop guide](docs/desktop.md#service-updates) covers compatibility and recovery.
+
+**Desktop Alpha 4 and earlier** · Updating Desktop keeps your
 current service and workspaces. The About panel requires the Alpha 4 service.
 If your dashboard already shows that version, you can skip the service upgrade.
 

@@ -44,11 +44,16 @@ function confirmUnsavedClose(event) {
 }
 
 const setupModule = join(process.resourcesPath, 'desktop-service.mjs');
-const startLocal = app.isPackaged && existsSync(setupModule) ? async (port, progress) => {
-  const { ensureService } = await import(pathToFileURL(setupModule).href);
-  await ensureService(process.resourcesPath, app.getVersion(), port, progress);
-  progress('Waiting for the dashboard to respond…');
-} : undefined;
+async function openLocal(port, progress) {
+  if (!app.isPackaged || !existsSync(setupModule)) return connectLocal(port);
+  const { ensureService, upgradeService } = await import(pathToFileURL(setupModule).href);
+  const start = async () => {
+    await ensureService(process.resourcesPath, app.getVersion(), port, progress);
+    progress('Waiting for the dashboard to respond…');
+  };
+  const upgrade = (localPort, running) => upgradeService(process.resourcesPath, app.getVersion(), localPort, running, progress);
+  await connectLocal(port, start, undefined, upgrade);
+}
 
 let microphonePort;
 async function allowMicrophone(contents, details) {
@@ -136,7 +141,7 @@ else {
         const progress = message => {
           if (!event.sender.isDestroyed() && isBundled(event.sender.getURL())) event.sender.send('viffr:progress', message);
         };
-        await connectLocal(validatePort(port), startLocal && (localPort => startLocal(localPort, progress)));
+        await openLocal(validatePort(port), progress);
         selectedPort = port;
         return { url: serviceUrl(port) };
       } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }

@@ -10,7 +10,7 @@ The local computer needs the full Viffr service for its dashboard, whether opene
 in the desktop app or a browser. Remote machines can run either the full distribution or
 the service-only distribution. Both sides need this version's machine connection
 protocol. On first launch, Desktop sets up the local service if needed.
-It leaves existing installations in place. Install and upgrade each remote
+Desktop can update an older registered local dashboard service. Install and upgrade each remote
 service on its own computer.
 
 ## Install on a headless Linux machine

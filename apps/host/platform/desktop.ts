@@ -1,11 +1,14 @@
 // Bundled into Desktop's main process. No renderer-supplied paths or commands.
-import { execFile } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { execFile, spawn } from 'node:child_process';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { get } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createServer } from 'node:net';
-import { dirname, join, resolve, win32 } from 'node:path';
+import { dirname, isAbsolute, join, resolve, win32 } from 'node:path';
 import { promisify } from 'node:util';
 import { distributionLayout, releaseTarget } from './distribution.ts';
+import type { ServiceConfig } from '../service/config.ts';
 import { servicePaths } from './service.ts';
 
 const exec = promisify(execFile);
@@ -50,7 +53,7 @@ export function archiveTool(id = process.platform, env = process.env) {
 // replacement, uninstallation, disk-image ejection and old live terminal keepers.
 export async function extractService(resources: string, version: string, parent: string) {
   await mkdir(parent, { recursive: true, mode: 0o700 });
-  const directory = await mkdtemp(join(parent, 'desktop-'));
+  const directory = await mkdtemp(join(realpathSync(parent), 'desktop-'));
   try {
     await exec(archiveTool(), ['-xzf', join(resources, 'service.tar.gz'), '-C', directory], { windowsHide: true, timeout: 180000 });
     const node = validateDesktopRelease(directory, version);
@@ -90,4 +93,147 @@ export async function ensureService(resources: string, version: string, port: nu
   await exec(node, [join(directory, 'viffr.mjs'), 'setup'], {
     ...options, cwd: directory, env: process.platform === 'win32' ? { ...process.env, VIFFR_WINDOWS_PREVIEW: '1' } : process.env,
   });
+}
+
+// Only compare the two release forms accepted by the Desktop packager. An
+// unknown build is never implicitly older than a bundled preview.
+export function newerRelease(bundle: string, installed: string) {
+  const parts = (value: string) => {
+    const match = /^(\d+)\.(\d+)\.(\d+)(?:-alpha\.(\d+))?$/.exec(value);
+    return match?.slice(1).map(n => n === undefined ? Infinity : Number(n));
+  };
+  const next = parts(bundle), current = parts(installed);
+  if (!next || !current) return false;
+  const i = next.findIndex((n, index) => n !== current[index]);
+  return i >= 0 && next[i]! > current[i]!;
+}
+
+type Paths = ReturnType<typeof servicePaths>;
+
+function upgradeCandidate(paths: Paths, port: number, version: string) {
+  try {
+    if (desktopPlan(port, paths) !== 'start') return;
+    const config = json(paths.config) as ServiceConfig;
+    // Legacy browser-account hosts pin a separate UI directory.
+    if (config.browserAccounts || !config.release || !isAbsolute(config.release) || !isAbsolute(config.dataDirectory)
+        || !Number.isInteger(config.hostPort) || config.hostPort < 1024 || config.hostPort > 65535 || config.hostPort === port) return;
+    const manifest = json(join(config.release, 'viffr-release.json'));
+    if (manifest.version !== 1 || manifest.distribution !== 'full' || manifest.platform !== process.platform ||
+        manifest.arch !== process.arch || manifest.dataVersion !== 1 || manifest.runtimeProtocol !== 1 ||
+        typeof manifest.releaseVersion !== 'string' || !newerRelease(version, manifest.releaseVersion)) return;
+    return { config, release: config.release, version: manifest.releaseVersion as string };
+  } catch {
+    // A missing or incomplete registration must not interfere with opening a
+    // separately started dashboard. ensureService handles offline diagnostics.
+    return;
+  }
+}
+
+// Ask through the dashboard so no host credentials ever go to a selected port.
+// The proxy checks the target ID against its own workspace store before serving
+// status. Older releases return ready without a versions field.
+export async function managedStatus(port: number, hostId?: string) {
+  const response = await new Promise<import('node:http').IncomingMessage>((resolve, reject) => {
+    get({ hostname: '127.0.0.1', port, path: '/api/service/status', agent: false,
+      signal: AbortSignal.timeout(3000), headers: { 'x-workspace-client': '1',
+        ...(hostId ? { 'x-viffr-target-host': hostId } : {}) } }, resolve).on('error', reject);
+  });
+  let body = '';
+  for await (const chunk of response) {
+    body += chunk;
+    if (body.length > 8192) throw new Error('Unexpected Viffr service response.');
+  }
+  if (response.statusCode !== 200) throw new Error(`Viffr service status returned HTTP ${response.statusCode}.`);
+  const status = JSON.parse(body);
+  if (status.ready !== true) throw new Error('The managed service is not ready.');
+  return status.versions?.service as string | undefined;
+}
+
+// The installed launcher validates the new runtime, saves the previous config,
+// retains old keeper roots and restarts only the web/API process. Avoid passing
+// pipes to a long-lived Windows service that could delay launcher completion.
+function runLauncher(command: string, args: string[]) {
+  return new Promise<void>((resolve, reject) => {
+    const child = spawn(command, args, { windowsHide: true, stdio: 'ignore', timeout: 300000 });
+    child.once('error', reject);
+    child.once('exit', code => code === 0 ? resolve() : reject(new Error('The Viffr launcher could not switch releases. Check the service logs.')));
+  });
+}
+
+async function activate(paths: Paths, directory: string, port: number, hostId: string | undefined, expected: string, legacy: boolean) {
+  try {
+    await runLauncher(paths.command, ['mode', 'release', '--source', directory]);
+  } catch (error) {
+    // A stopped macOS LaunchAgent can be unloaded. In that case the launcher
+    // selects the new release but cannot boot out an existing job.
+    if (process.platform !== 'darwin' || json(paths.config).release !== directory) throw error;
+    await runLauncher(paths.command, ['start']);
+  }
+  const deadline = Date.now() + 30000;
+  for (;;) {
+    try {
+      const actual = await managedStatus(port, hostId);
+      if (actual === expected || (legacy && actual === undefined)) return;
+      throw new Error(`Expected Viffr ${expected}, but the service reported ${actual ?? 'no version'}.`);
+    } catch (error) {
+      if (Date.now() >= deadline) throw error;
+      await delay(250);
+    }
+  }
+}
+
+export async function upgradeService(resources: string, version: string, port: number, running: boolean,
+  progress?: (message: string) => void, operations = { paths: servicePaths(), extractService, activate, managedStatus }) {
+  const { paths } = operations;
+  const previous = upgradeCandidate(paths, port, version);
+  if (!previous) return false;
+  const { config } = previous;
+  const state = join(config.dataDirectory, 'workspace-state.json');
+  const hostId: string | undefined = present(state) ? json(state).hostId : undefined;
+  if (running) {
+    if (!hostId) return false;
+    try {
+      const current = await operations.managedStatus(port, hostId);
+      if (current !== undefined && current !== previous.version) return false;
+    } catch { return false; } // A tunnel or another host can use the same port.
+  } else {
+    await requireFreePort(config.hostPort);
+  }
+  progress?.(`Updating Viffr Service from ${previous.version} to ${version}. Keep this window open…`);
+  const { directory } = await operations.extractService(resources, version, join(dirname(paths.data), 'releases'));
+  try {
+    // Extraction can take minutes. Never override another installation or a
+    // changed port, service mode, or release while it was in progress.
+    const current = upgradeCandidate(paths, port, version);
+    if (!current || current.version !== previous.version || JSON.stringify(current.config) !== JSON.stringify(config))
+      throw new Error('The Viffr installation changed. Retry to check the current service.');
+    if (running) {
+      const active = await operations.managedStatus(port, hostId);
+      if (active !== undefined && active !== previous.version) throw new Error('The running service changed. Retry to reconnect.');
+    } else {
+      await requireFreePort(port);
+      await requireFreePort(config.hostPort);
+    }
+  } catch (error) {
+    await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
+  progress?.(`Starting Viffr Service ${version}. Your terminal sessions stay running…`);
+  try {
+    await operations.activate(paths, directory, port, hostId, version, false);
+    return true;
+  } catch (error) {
+    // Never overwrite a concurrent user's selection. After activation either
+    // directory may contain live keepers, so retain both even on failure.
+    const selected = json(paths.config);
+    if (selected.mode !== 'release' || selected.release !== directory || selected.webPort !== port ||
+        selected.dataDirectory !== config.dataDirectory || selected.hostPort !== config.hostPort) throw error;
+    progress?.(`Restoring Viffr Service ${previous.version}…`);
+    try {
+      await operations.activate(paths, previous.release, port, hostId, previous.version, true);
+    } catch (recovery) {
+      throw new Error(`Could not verify the previous service. Check the service logs. ${String(recovery)}`);
+    }
+    throw new Error(`The update failed. Viffr ${previous.version} is running again at http://localhost:${port}. ${String(error)}`);
+  }
 }

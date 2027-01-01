@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 const dist = 'apps/desktop/dist';
@@ -35,6 +35,12 @@ for (const executable of candidates) {
       const help = execFileSync(node, [join(directory, 'viffr.mjs'), 'help'], { encoding: 'utf8', timeout: 30000 });
       if (!help.includes('Viffr service commands')) throw new Error('Bundled service CLI failed.');
       console.log(`Verified bundled Viffr service ${version}`);
-    } finally { rmSync(temp, { recursive: true, force: true }); }
+      if (process.platform === 'win32') {
+        execFileSync(process.execPath, [fileURLToPath(new URL('./smoke-desktop-upgrade.mjs', import.meta.url)),
+          temp, resources, version, directory, node], {
+          env: { ...process.env, LOCALAPPDATA: temp }, stdio: 'inherit', timeout: 180000,
+        });
+      }
+    } finally { rmSync(temp, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); }
   }
 }

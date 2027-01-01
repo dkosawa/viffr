@@ -41,7 +41,7 @@ export function AboutSettings() {
     <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
   return <section className="about-settings">
     <h3>About Viffr</h3>
-    <p>Versions for this dashboard and its host. Updating Desktop leaves an existing service on its current version.</p>
+    <p>Viffr Service provides this dashboard. Desktop opens it in a dedicated window.</p>
     {error && <p role="alert">{error}</p>}
     {client?.desktop && v?.service && client.desktop !== v.service &&
       <p className="version-difference">Desktop and the service are running different releases.</p>}

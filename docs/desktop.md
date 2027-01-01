@@ -32,11 +32,27 @@ standalone archive. The service starts immediately and at future sign-ins.
 The release stays in the `releases` directory beside Viffr's data directory.
 Keep that copy in place. Removing Desktop leaves the service installed.
 
-Desktop can start a stopped, registered release. It leaves existing services
-and workspace data in place, including when updating Desktop. For a custom
-port, use **Local service settings**. Development services and tunnels must be
-started separately. A headless host needs a separate dashboard. See
-[service upgrades and recovery](releases.md).
+## Service updates
+
+In builds after Alpha 4, open Desktop to automatically update an older registered
+full service on this computer, even when the dashboard is already running. For
+a custom web port, enter it under **Local service settings**. The update uses
+the bundled release and requires no separate download. Alpha 4 and earlier
+require a [manual service upgrade](releases.md#upgrades-and-development).
+
+Keep Desktop open during the update. It unpacks a separate copy, switches the
+registered release and restarts the web service. Other devices may briefly
+disconnect. Your data directory, ports and detached terminal sessions stay in
+place. Keep the old release folders. The launcher and its Node runtime can still
+use an earlier release. Back up important work before updating a preview.
+
+Desktop waits for the new version to respond. If startup fails after the switch,
+it tries to restore the previous release and reports the result. The recovery
+changes which release serves the dashboard and leaves workspace data intact.
+
+Desktop skips newer or unknown versions, development checkouts, remote and
+headless hosts, and older configurations with a separately pinned web directory.
+Start development services and SSH tunnels separately.
 
 ## Check what is running
 
