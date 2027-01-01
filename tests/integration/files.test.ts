@@ -177,7 +177,7 @@ test("operating system folder permissions still apply", async t => {
       const result = await files.list(external).then(() => 'listed', (error: NodeJS.ErrnoException) => error.code ?? error.message);
       if (!['EACCES', 'EPERM'].includes(result)) {
         // Record whether the rule is missing or this account holds a privilege that bypasses it.
-        const [rules, account] = await Promise.all([exec('icacls.exe', [external]), exec('whoami.exe', ['/priv'])]);
+        const [rules, account] = await Promise.all([exec('icacls.exe', [external]), exec(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'whoami.exe'), ['/priv'])]);
         assert.fail(`Denied folder returned ${result} on Node ${process.version}.\n${rules.stdout}\n${account.stdout}`);
       }
     }

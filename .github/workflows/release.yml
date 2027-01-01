@@ -75,6 +75,8 @@ jobs:
         if: runner.os != 'Windows'
       - name: Native Windows runtime, host and filesystem acceptance
         if: runner.os == 'Windows'
+        # Git Bash enables administrator backup rights that bypass folder permissions.
+        shell: pwsh
         run: node --test --test-isolation=none tests/integration/windows-runtime.test.ts tests/integration/windows-host.test.ts tests/integration/files.test.ts
       - run: npm run build
       - run: node scripts/package-release.mjs "$VERSION"
