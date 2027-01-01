@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -14,6 +14,10 @@ import type { TerminalUpdate } from '../../packages/sessions/index.ts';
 const exec = promisify(execFile);
 const native = process.platform === 'win32';
 const platform = createHostPlatform('win32', { env: { ...process.env, VIFFR_WINDOWS_PREVIEW: '1' }, home: tmpdir() });
+
+// Append one byte per tick. Overwriting a timestamp briefly truncates the
+// file and can look like either a stopped worker or a new tick to a reader.
+const beats = (file: string) => statSync(file, { throwIfNoEntry: false })?.size ?? 0;
 
 // These tests deliberately spawn external keepers: assigning the test runner itself
 // to a kill-on-close job would kill unrelated tests when a fixture is disposed.
@@ -78,16 +82,16 @@ test('Windows private storage, ConPTY, detached clients, duplicate launch and jo
   // the keeper's job; cleanup may not report success while its heartbeat runs.
   writeFileSync(join(directory, 'descendant.cjs'), `
     const {spawn} = require('node:child_process');
-    const {writeFileSync} = require('node:fs');
-    if (process.argv[2] === 'worker') setInterval(() => writeFileSync('heartbeat.txt', String(Date.now())), 30);
+    const {appendFileSync} = require('node:fs');
+    if (process.argv[2] === 'worker') setInterval(() => appendFileSync('heartbeat.txt', '.'), 30);
     else { const child = spawn(process.execPath, [__filename, 'worker'], {detached:true, stdio:'ignore'}); child.unref(); }
   `);
   const nodePath = process.execPath.replaceAll("'", "''");
   await command('/write', { data: `& '${nodePath}' './descendant.cjs'\r` });
-  const heartbeat = () => { try { return readFileSync(join(directory, 'heartbeat.txt'), 'utf8'); } catch { return ''; } };
-  await until(async () => heartbeat() !== '', 'Detached descendant did not start');
+  const heartbeat = () => beats(join(directory, 'heartbeat.txt'));
+  await until(async () => heartbeat() > 0, 'Detached descendant did not start');
   const firstBeat = heartbeat();
-  await until(async () => heartbeat() !== firstBeat, 'Descendant heartbeat did not advance');
+  await until(async () => heartbeat() > firstBeat, 'Descendant heartbeat did not advance');
   const originalConfig = readFileSync(configPath, 'utf8');
   try {
     writeFileSync(configPath, JSON.stringify({ ...JSON.parse(originalConfig), token: randomUUID() }));
@@ -99,6 +103,7 @@ test('Windows private storage, ConPTY, detached clients, duplicate launch and jo
   await exec(runtime.executable, ['--cleanup-runtime', configPath]);
   await exited;
   const finalBeat = heartbeat();
+  assert.ok(finalBeat > firstBeat);
   await delay(250);
   assert.equal(heartbeat(), finalBeat, 'Job cleanup left a detached descendant running');
   await assert.rejects(rpc(endpoint, token, '/status'));
@@ -112,7 +117,7 @@ test('Windows keeper failure closes its job and stops detached descendants', {
   const parent = mkdtempSync(join(tmpdir(), 'viffr-keeper-failure-')), directory = join(parent, 'private');
   const runtime = runtimeSelection(); ensurePrivateDirectory(directory);
   const configPath = join(directory, 'config.json'), heartbeatPath = join(directory, 'heartbeat.txt');
-  const worker = `setInterval(() => require('node:fs').writeFileSync(${JSON.stringify(heartbeatPath)}, String(Date.now())), 30)`;
+  const worker = `setInterval(() => require('node:fs').appendFileSync(${JSON.stringify(heartbeatPath)}, '.'), 30)`;
   const shell = `const child = require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(worker)}], {detached:true, stdio:'ignore'}); child.unref(); setInterval(() => {}, 1000);`;
   createPrivateFile(configPath, JSON.stringify({ version: 1, runtimeId: randomUUID(), token: randomUUID(), directory, cwd: directory,
     command: process.execPath, args: ['-e', shell], runtime }));
@@ -122,14 +127,16 @@ test('Windows keeper failure closes its job and stops detached descendants', {
     await exec(runtime.executable, ['--cleanup-runtime', configPath]); await exited;
     rmSync(parent, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   });
-  const heartbeat = () => { try { return readFileSync(heartbeatPath, 'utf8'); } catch { return ''; } };
+  const heartbeat = () => beats(heartbeatPath);
   for (let i = 0; !heartbeat() && i < 100; i++) await delay(50);
-  assert.ok(heartbeat(), 'Detached descendant must be running before the keeper fails');
-  const firstBeat = heartbeat(); await delay(150);
-  assert.notEqual(heartbeat(), firstBeat, 'Detached descendant heartbeat must advance');
+  const firstBeat = heartbeat();
+  assert.ok(firstBeat > 0, 'Detached descendant must be running before the keeper fails');
+  await delay(150);
+  assert.ok(heartbeat() > firstBeat, 'Detached descendant heartbeat must advance');
   keeper.kill(); await exited;
   // Kernel teardown can still be finishing when the keeper exit notification arrives.
   await delay(250); const finalBeat = heartbeat(); await delay(250);
+  assert.ok(finalBeat > firstBeat);
   assert.equal(heartbeat(), finalBeat, 'Keeper failure left a detached descendant running');
 });
 
