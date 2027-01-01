@@ -60,7 +60,7 @@ export function TerminalSetupGuide({ record, disabled, send, onFocus, onChanged 
       {running && <p role="status">Running below. Answer any questions in the terminal. This guide moves on when it’s finished.</p>}
     </> : <>
       <h3>{type.name} is installed</h3>
-      <p>Start it, then sign in. You’ll need: {setup.account}</p>
+      <p>Start it, then sign in. You’ll need: {setup.account} If the installer mentioned PATH, you can ignore that here.</p>
       <div className="setup-actions"><button type="button" className="setup-primary" disabled={disabled || busy} onClick={() => void advance('start')}>{busy ? 'Starting…' : `Start ${type.name}`}</button>{docs}</div>
       {setup.remoteSignIn && <details><summary>Using Viffr from a phone or another computer?</summary>
         <p>Sign in with this first, then start {type.name}. {setup.remoteSignIn.note}</p>
