@@ -154,13 +154,13 @@ want in control. See the [MCP guide](docs/mcp.md).
 
 ## Use it from your phone
 
-Open Stock Scout from the dashboard, pick up the same Codex conversation
-and read the saved Viff without moving the project off its Linux host.
+Open Stock Scout from the dashboard and switch between **Chat** and **Terminal**
+in the same Codex session. Read the saved Viff while the project stays on its
+Linux host. Tap any screenshot to enlarge it.
 
 <p align="center">
-<a href="docs/images/phone-dashboard.webp"><img src="docs/images/phone-dashboard.webp" width="32%" alt="Stock Scout on Linux Lab with active Claude Code and Codex sessions"></a>
-<a href="docs/images/phone-terminal.webp"><img src="docs/images/phone-terminal.webp" width="32%" alt="Codex chat on a phone showing the follow-up question about the customer advance"></a>
-<a href="docs/images/phone-viff.webp"><img src="docs/images/phone-viff.webp" width="32%" alt="Watchlist report on a phone with the cash flow table and two attached files"></a>
+<a href="docs/images/phone-dashboard.webp"><img src="docs/images/phone-dashboard.webp" width="24%" alt="Stock Scout on Linux Lab with active Claude Code and Codex sessions"></a><a href="docs/images/phone-terminal.webp"><img src="docs/images/phone-terminal.webp" width="24%" alt="Codex chat on a phone showing the follow-up question about the customer advance"></a>
+<a href="docs/images/phone-terminal-view.webp"><img src="docs/images/phone-terminal-view.webp" width="24%" alt="Codex in Terminal view running the cash flow comparison and saving Watchlist.viff"></a><a href="docs/images/phone-viff.webp"><img src="docs/images/phone-viff.webp" width="24%" alt="Watchlist report on a phone with the cash flow table and two attached files"></a>
 </p>
 
 Viffr only listens on your own computer. To reach it from elsewhere, connect it
