@@ -17,7 +17,9 @@
 .settings-dialog .voice-settings details>label,
 .settings-dialog .voice-settings details>.voice-pair { margin-top:12px; }
 .voice-settings summary { font-size:12px; cursor:pointer; }
-.voice-remove { justify-self:start; color:#e6b6b6; }
+.voice-actions { flex-wrap:wrap; align-items:stretch; }
+.settings-dialog .voice-settings .voice-actions button { font-size:13px; padding:10px 16px; }
+.voice-remove { margin-right:auto; color:#e6b6b6; }
 @media(max-width:600px) {
   .voice-pair { grid-template-columns:minmax(0,1fr); }
   .voice-settings button { min-height:40px; }

@@ -109,9 +109,11 @@ How Viffr behaves day to day. For installation, see the [README](../README.md).
   once the file is ready. Regular downloads stream directly without this limit.
 - To give an AI session a photo or document, tap **Files** in **Chat** or
   **Terminal**. Under **Add files to session**, choose **Photos**, **Camera**
-  or **Choose files**. Pick up to five files of 50 MiB each. Tap a selected file to remove
-  it, then type or dictate a question and tap **Send**. In **Terminal**, tap
-  **Insert paths** and review the prompt before pressing Enter.
+  or **Choose files**. Pick up to five files of 50 MiB each. In **Chat**, tap a
+  selected file to remove it, then type or dictate a question and tap **Send**.
+  In **Terminal**, files upload right away and their paths appear in the prompt.
+  Add your question and press Enter. If that fails, the files stay above the
+  buttons; tap **Insert paths** to try again.
   Sending or inserting saves a copy in the owning workspace's **Attachments**
   folder, including on connected computers. Copies stay there until deleted,
   even if the agent prompt is blocked after upload. The agent receives local

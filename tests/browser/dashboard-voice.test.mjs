@@ -885,6 +885,8 @@ test('terminal dock actions, tap-to-dictate, touch scrolling and copying', brows
     if (process.env.VIFFR_TEST_SCREENSHOTS) writeFileSync(join(process.env.VIFFR_TEST_SCREENSHOTS,'voice-provider-settings.png'),Buffer.from((await cdp('Page.captureScreenshot')).data,'base64'));
     await cdp('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:true}); await delay(150);
     assert.equal(await evaluate("(()=>{const content=document.querySelector('.settings-content');return content.scrollWidth<=content.clientWidth})()"), true, 'provider controls fit a phone');
+    await evaluate("document.querySelector('.voice-actions').scrollIntoView({block:'end'})");
+    assert.equal(await evaluate("(()=>{const [a,b]=[...document.querySelectorAll('.voice-actions button')].map(x=>x.getBoundingClientRect());return a.top===b.top&&a.height===b.height&&a.right<b.left&&new Set([...document.querySelectorAll('.voice-actions button')].map(x=>getComputedStyle(x).fontSize)).size===1})()"), true, 'Remove and Save share one row');
     if (process.env.VIFFR_TEST_SCREENSHOTS) writeFileSync(join(process.env.VIFFR_TEST_SCREENSHOTS,'voice-provider-settings-mobile.png'),Buffer.from((await cdp('Page.captureScreenshot')).data,'base64'));
     await cdp('Emulation.setDeviceMetricsOverride', {width:1100,height:960,deviceScaleFactor:1,mobile:false});
     await evaluate("document.querySelector('[aria-label=\"Close settings\"]').click()");
@@ -1285,11 +1287,18 @@ test('terminal dock actions, tap-to-dictate, touch scrolling and copying', brows
     await paint('› ');
     await openAttachments();
     await pickFile('.attachment-sources input[accept="image/*"][multiple]', 'photo.jpg');
-    await until("!!document.querySelector('.attachment-tray button')");
-    await click('Insert paths');
     await until("voiceTest.writes.filter(x=>x.action==='write').length===3 && !document.querySelector('.attachment-tray')");
     assert.match((await writes())[2].data, /\/fixture\/Attachments\/photo.jpg/);
-    assert.deepEqual(await evaluate('voiceTest.uploads'), ['notes.txt','notes.txt','photo.jpg']);
+    await evaluate('voiceTest.uploadError=true');
+    await openAttachments();
+    await pickFile(picker, 'retry.txt');
+    await until("document.querySelector('.attachment-tray')?.innerText.includes('Upload unavailable')");
+    assert.equal((await writes()).length, 3, 'a failed upload types nothing and keeps the file');
+    await evaluate('voiceTest.uploadError=false');
+    await click('Insert paths');
+    await until("voiceTest.writes.filter(x=>x.action==='write').length===4 && !document.querySelector('.attachment-tray')");
+    assert.match((await writes())[3].data, /\/fixture\/Attachments\/retry.txt/);
+    assert.deepEqual(await evaluate('voiceTest.uploads'), ['notes.txt','notes.txt','photo.jpg','retry.txt','retry.txt']);
     assert.deepEqual(await evaluate('voiceTest.errors'), []);
 
     // A phone tap sends the same byte as a hardware Escape, even while Chat is busy.

@@ -94,13 +94,15 @@ export function VoiceSettings({ onSaved }: { onSaved?: (settings: DictationSetti
         <details><summary>Provider options</summary><p>JSON object of text, number, boolean, or flat-list options. Raw audio requests send these as query parameters; other requests send them as body fields.</p>
           <label>Options<textarea spellCheck={false} rows={5} value={options[profile.id] ?? '{}'} onChange={event => setOptions(value => ({ ...value, [profile.id]: event.target.value }))}/></label></details>
         </>}
-        <button type="button" className="voice-remove" onClick={() => {
+      </div>}
+      <div className="dialog-buttons voice-actions">
+        {profile && <button type="button" className="voice-remove" onClick={() => {
           const remaining = form.providers.filter(item => item.id !== profile.id);
           setForm(value => ({ ...value, providers: remaining, enabled: value.activeProviderId === profile.id ? false : value.enabled, activeProviderId: value.activeProviderId === profile.id ? null : value.activeProviderId }));
           setSelected(remaining[0]?.id ?? null); setMessage('Provider removed from this draft. Save to apply.');
-        }}>Remove provider</button>
-      </div>}
-      <div className="dialog-buttons"><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save voice settings'}</button></div>
+        }}>Remove provider</button>}
+        <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save voice settings'}</button>
+      </div>
     </fieldset>}
     {message && <p role="status">{message}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}

@@ -70,6 +70,7 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
   const [copySnapshot, setCopySnapshot] = useState<TerminalCopyText>();
   const attachments = useSessionAttachments(record.workspaceId, record.runtimeId);
   const uploading = !!attachments.progress;
+  const [insertPicked, setInsertPicked] = useState(false);
   const [picking, setPicking] = useState(false);
   const { settings } = useAppSettings();
   const shows = (id: TerminalButton) => showsButton(settings.apps.terminal?.buttons, buttonKind(record.profile), id);
@@ -580,6 +581,13 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
   const connectionStatus = reviewInput ? 'Check last input. Delivery uncertain.' : control && running && promptWarning ? promptWarning : status;
   const draftReadOnly = !control || !running || killing || dictationBusy || uploading;
   const canAttach = record.profile !== 'shell' && !draftReadOnly && !voiceBusy && !copySnapshot;
+  // Terminal has no Send that would carry waiting files, so they go into the prompt as soon as they're picked.
+  // Opening the phone's photo picker can drop the connection; this waits until typing is available again.
+  useEffect(() => {
+    if (!insertPicked) return;
+    if (chat.open || !attachments.items.length) setInsertPicked(false);
+    else if (canAttach && viewVisible) { setInsertPicked(false); void insertAttachments(); }
+  }, [insertPicked, chat.open, attachments.items, canAttach, viewVisible]);
   // Auto-approve is never hidden while it can act.
   const approval = (shows('approve') || autoApprovalActive(record.autoApproval, Date.now()) || !!record.autoApprovalError) && <TerminalApprovalActions key={`approval-${record.runtimeId}`} terminal={record} onChanged={onChanged} button disabled={!running || killing}/>;
   return <div ref={panel} className="viewer terminal-view" data-chat={chat.open} {...buttons.props} style={{ ...buttons.style, '--session-accent': color.accent } as CSSProperties}>
@@ -652,7 +660,7 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
       {!chat.open && approval}
     </footer>
     {files && <FileTransferDialog workspaceId={record.workspaceId} {...files} onClose={() => setFiles(undefined)}>
-      {canAttach && <AttachmentSources pick={picked => { attachments.pick(picked); setFiles(undefined); }}/>}
+      {canAttach && <AttachmentSources pick={picked => { setInsertPicked(attachments.pick(picked) && !chat.open); setFiles(undefined); }}/>}
     </FileTransferDialog>}
   </div>;
 }

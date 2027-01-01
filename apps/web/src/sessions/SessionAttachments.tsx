@@ -17,13 +17,17 @@ export function useSessionAttachments(workspaceId: string, runtimeId: string) {
     setItems([]); setError(''); setProgress('');
     return () => { pending.current?.abort(); pending.current = null; };
   }, [workspaceId, runtimeId]);
+  /** Whether the files were added. */
   function pick(files: File[]) {
-    if (pending.current || !files.length) return;
-    if (items.length + files.length > limit) return setError('Attach up to five files at a time.');
+    if (pending.current || !files.length) return false;
     const large = files.find(file => file.size > MAX_ATTACHMENT_BYTES);
-    if (large) return setError(large.name + ' exceeds the 50 MiB limit.');
+    if (items.length + files.length > limit || large) {
+      setError(large ? large.name + ' exceeds the 50 MiB limit.' : 'Attach up to five files at a time.');
+      return false;
+    }
     setError('');
     setItems(previous => [...previous, ...files.map(file => ({ file, id: crypto.randomUUID() }))]);
+    return true;
   }
   async function deliver<T>(send: (paths: string[]) => Promise<T>): Promise<T> {
     if (pending.current) throw new Error('An attachment is already being sent.');
