@@ -9,6 +9,7 @@ import { account } from "../account.ts";
 import { suppressViewQueryReplies } from './terminal-queries.ts';
 import { useWindowCloseAction } from '../ui/WindowCloseAction.ts';
 import { TerminalStream } from './terminal-stream.ts';
+import { TerminalSetupGuide } from './TerminalSetupGuide.tsx';
 import { TerminalInputQueue, TerminalOutputPacer, TerminalOutputPoller, terminalSize } from './terminal-transport.ts';
 import { TerminalTiming } from './terminal-timing.ts';
 import { attachRenderer } from './terminal-renderer.ts';
@@ -50,12 +51,15 @@ import type { TerminalCopyText } from './terminal-copy-text.ts';
 // dashboard's terminal preview) gets input control right away.
 const parkAfterMs = 1_000;
 
-export default function TerminalPanel({ record, debates, onOpenViff, onChanged, onKilled, killUnavailableReason, initialDictation = false, keepClaimOnHide = false }: {
+/** Setup turns a shell into an AI console within one runtime. Reconnect then, so nothing keeps treating it as a shell. */
+export default function TerminalPanel(props: TerminalPanelProps) { return <Panel key={props.record.profile} {...props}/>; }
+interface TerminalPanelProps {
   record: TerminalRecord; onChanged: () => void; onKilled: (id: string) => void; killUnavailableReason?: string; initialDictation?: boolean;
   keepClaimOnHide?: boolean;
   debates?: DebateProgress[];
   onOpenViff: (id: string) => void;
-}) {
+}
+function Panel({ record, debates, onOpenViff, onChanged, onKilled, killUnavailableReason, initialDictation = false, keepClaimOnHide = false }: TerminalPanelProps) {
   const container = useRef<HTMLDivElement>(null);
   const retainClaim = useRef(keepClaimOnHide); retainClaim.current = keepClaimOnHide;
   const [dictationBusy, setDictationBusy] = useState(false);
@@ -74,7 +78,7 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
   const [picking, setPicking] = useState(false);
   const { settings } = useAppSettings();
   const shows = (id: TerminalButton) => showsButton(settings.apps.terminal?.buttons, buttonKind(record.profile), id);
-  const chat = useTerminalChat(record, liveTerminal, viewVisible, picking || voiceBusy || dictationBusy || uploading || !!copySnapshot, shows('chat'));
+  const chat = useTerminalChat(record, liveTerminal, viewVisible, picking || voiceBusy || dictationBusy || uploading || !!copySnapshot, shows('chat') && !record.setup);
   const submitted = chat.submitted;
   const [files, setFiles] = useState<{ initialPath?: string; paths?: string[] }>();
   const [viffError, setViffError] = useState('');
@@ -591,13 +595,15 @@ export default function TerminalPanel({ record, debates, onOpenViff, onChanged, 
   // Auto-approve is never hidden while it can act.
   const approval = (shows('approve') || autoApprovalActive(record.autoApproval, Date.now()) || !!record.autoApprovalError) && <TerminalApprovalActions key={`approval-${record.runtimeId}`} terminal={record} onChanged={onChanged} button disabled={!running || killing}/>;
   return <div ref={panel} className="viewer terminal-view" data-chat={chat.open} {...buttons.props} style={{ ...buttons.style, '--session-accent': color.accent } as CSSProperties}>
-    {record.profile !== 'shell' && <TerminalMode switchable={shows('chat')} status={!running ? 'Stopped' : control ? 'Connected' : handoff ? 'Viewing' : status.split(' · ')[0]!} chat={chat.open} latest={chat.latest}
+    {record.profile !== 'shell' && <TerminalMode switchable={shows('chat') && !record.setup} status={!running ? 'Stopped' : control ? 'Connected' : handoff ? 'Viewing' : status.split(' · ')[0]!} chat={chat.open} latest={chat.latest}
       approval={<>{chat.open && approval}{canSwitchModel && shows('model') && <ModelButton disabled={!modelReady} pressed={picking || !!model.queued} onClick={() => model.queued ? model.stop() : void model.open()}/>}</>}
       disabled={!!copySnapshot || voiceBusy || dictationBusy || uploading} onChange={changeMode}/>}
     {model.queued && <ModelQueue state={model.queued} cancel={model.stop}/>}
     <SessionTaskHeader key={`task-${record.runtimeId}`} terminal={record}/>
     {debates?.length ? <DebateUpdates debates={debates} open={openViff}/> : null}
     {viffError && <div className="debate-error" role="alert">{viffError} <button onClick={() => setViffError('')}>Dismiss</button></div>}
+    {record.setup && running && <TerminalSetupGuide record={record} disabled={!control || killing || dictationBusy || voiceBusy || !!copySnapshot}
+      send={line => sendKeys.current(line + '\r')} onFocus={() => liveTerminal?.focus()} onChanged={onChanged}/>}
     <div className="terminal-output"><div ref={container} className="terminal-screen" inert={chat.open}
       onContextMenuCapture={event => {
         if (!offline || window.getSelection()?.toString()) return;

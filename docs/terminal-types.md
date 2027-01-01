@@ -25,6 +25,34 @@ Built-in types can be edited, reordered and removed like any other. **Restore
 defaults** replaces the whole list with the five built-ins. Removing or
 editing a type never affects terminals that are already running.
 
+## Setting up a missing AI CLI
+
+If a host doesn't have Codex, Claude Code, Antigravity or Grok CLI, **Add
+terminal** marks it **Set up**. Choosing it opens the host's shell with a guide
+above it:
+
+1. **Install** types the vendor's official installer command into the terminal.
+   The command is shown first, and nothing runs until you press the button. On
+   a host without `curl`, the guide offers to install that first.
+2. Viffr checks every few seconds for the program, so the guide moves on by
+   itself. **Start** replaces the shell with the CLI in the same terminal.
+   From a phone or another computer, **Sign in from this device** runs the
+   CLI's remote sign-in first, where it has one.
+3. The guide lists the sign-in steps until you press **I'm signed in**. Chat
+   view becomes available then.
+
+Viffr looks on the service's `PATH`, in `~/.local/bin`, in Homebrew's folders on
+macOS, and in each vendor's install folder on Windows, so a new install needs
+no restart. Before starting one of these CLIs it runs `--version` once per
+installed copy. A copy that fails, such as an npm install without Node, is
+skipped, and the type offers setup again. A slow reply counts as working.
+
+Setup applies to types whose command is exactly `codex`, `claude`, `agy` or
+`grok`. It needs Bash, Zsh, Fish or another common shell, or PowerShell on
+Windows. Special agents and startup prompts aren't sent during setup; start
+them again once you've signed in. MCP clients get an error for a missing CLI,
+not a setup terminal. Installer commands live in `apps/host/platform/ai-cli.ts`.
+
 ## Task headers
 
 Terminals with an AI activity profile show the current task above the console
@@ -80,8 +108,8 @@ command to `agy`, choose **Antigravity screen** and select the Antigravity icon.
 
 ## Fields
 
-- **Command**: a program name found on the host service's `PATH` or in
-  `~/.local/bin`, or an absolute path. Leave it empty for the default shell.
+- **Command**: a program name found on the host service's `PATH`, in
+  `~/.local/bin` or in an AI CLI's install folder, or an absolute path. Leave it empty for the default shell.
   Relative paths such as `bin/tool` are rejected. The program runs directly in
   the workspace folder, not through a shell.
 - **Arguments**: separated by spaces. Quote an argument that contains spaces

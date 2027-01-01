@@ -12,7 +12,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { grokComposer, grokNeedsInput, grokWorking, supportsAutoApproval, antigravityMenu, antigravitySetup, autoApprovalActive, autoApprovalChoices, autoApprovalSetting, defaultTerminalTypes, parseCreate, resourceId, specialAgentStartup, terminalActivity } from "../../packages/sessions/index.ts";
 import type { TerminalRecord, TerminalType } from "../../packages/sessions/index.ts";
 import { dataRoot, ensureDirectory, loadCatalog, readJson, saveCatalog, writeJson } from "./storage.ts";
-import { availableProfiles, launchType, terminalTypeViews } from "./profiles.ts";
+import { availableProfiles, terminalTypeViews } from "./profiles.ts";
+import { advanceSetup, launchableType } from "./terminal-setup.ts";
 import { SpecialAgentStore } from "./special-agents.ts";
 import { TerminalTypeStore } from "./terminal-types.ts";
 import { AppearanceStore } from "./appearance.ts";
@@ -166,6 +167,20 @@ function startupInput(terminal: TerminalRecord, config: KeeperConfig, type: Term
     release: () => command("/release"),
   }, agentPrompt ?? type.startupInput, agentPrompt === undefined ? type.submitStartupInput : true, { bracketedPaste: agentPrompt !== undefined }).catch(() => {});
 }
+/** Submits one line as the host, borrowing input from the view that holds it. */
+async function typeLine(terminal: TerminalRecord, line: string) {
+  const config = configFor(terminal), endpoint = hostPlatform.runtimeEndpoint(config.directory);
+  const control = controlFor(terminal, config), client = `setup-${randomUUID()}`;
+  const update = await control.read(client, -1, false);
+  try {
+    if (update.state !== 'running') throw new Error('That terminal has exited.');
+    if (!update.control) {
+      if (!update.handoff) throw new Error('The terminal is busy. Try again in a moment.');
+      await control.take(client, update.handoff, false);
+    }
+    await rpc(endpoint, config.token, '/write', { runtimeId: terminal.runtimeId, client, commandId: randomUUID(), data: line + '\r' });
+  } finally { await control.release(client).catch(() => {}); }
+}
 async function createTerminal(value: unknown): Promise<TerminalRecord> {
   const input = parseCreate(value);
   if (catalog.workspaceDeletions?.some(item => item.workspaceId === input.workspaceId)) throw new Error("This workspace is being deleted or has been deleted. Retry deletion or return to the dashboard.");
@@ -185,7 +200,13 @@ async function createTerminal(value: unknown): Promise<TerminalRecord> {
   const agent = input.specialAgentId === undefined ? undefined : specialAgents.find(input.specialAgentId);
   if (input.specialAgentId !== undefined && !agent) throw new Error("This special agent no longer exists. Choose another agent or create it again.");
   const agentPrompt = agent ? specialAgentStartup(type, agent) : undefined;
-  const launch = launchType(type);
+  let launch = await launchableType(type), profile = type.profile, setup: TerminalRecord['setup'];
+  if (!launch && input.setup && terminalTypeViews([type])[0]!.setup) {
+    if (agent) throw new Error(`Set up ${type.name} first, then start ${agent.name}.`);
+    launch = hostPlatform.shell(); profile = 'shell'; setup = 'install';
+  }
+  const problem = launch ? undefined : terminalTypeViews([type])[0]!.reason;
+  if (problem?.includes('doesn’t run')) throw new Error(`${problem}. Choose ${type.name} again to set it up.`);
   if (!launch) throw new Error(`${type.name} can't start: ${type.command || "the default shell"} was not found on this host. Install it or change the type's command in Settings → Apps → Terminal.`);
   // Fail before writing a session record when its native dependency is missing.
   const runtime = await hostPlatform.verifyTerminalRuntime();
@@ -201,7 +222,8 @@ async function createTerminal(value: unknown): Promise<TerminalRecord> {
   const cwd = workspaceDirectories.ensure(input.workspaceId, input.workspaceName);
   if (!session) session = { id: randomUUID(), workspaceId: input.workspaceId, name: "Session", createdAt };
   const terminal: TerminalRecord = { id: randomUUID(), runtimeId: randomUUID(), workspaceId: input.workspaceId,
-    sessionId: session.id, name: input.name, profile: type.profile, typeId: type.id, state: "starting", createdAt,
+    sessionId: session.id, name: input.name, profile, typeId: type.id, state: "starting", createdAt,
+    ...(setup ? { setup } : {}),
     ...(autoApproval ? { autoApproval } : {}),
     ...(agent ? { specialAgent: { id: agent.id, name: agent.name, icon: agent.icon } } : {}) };
   const directory = join(dataRoot, "runtimes", terminal.runtimeId); ensurePrivateDirectory(directory);
@@ -218,7 +240,7 @@ async function createTerminal(value: unknown): Promise<TerminalRecord> {
   for (let attempt = 0; attempt < 30; attempt++) {
     await delay(100);
     const result = await status(terminal);
-    if (result.state !== "unavailable") { startupInput(terminal, config, type, agentPrompt); return result; }
+    if (result.state !== "unavailable") { if (!setup) startupInput(terminal, config, type, agentPrompt); return result; }
   }
   return status(terminal);
 }
@@ -437,6 +459,17 @@ const server = createServer(async (request, response) => {
         next => { saveCatalog(next); catalog = next; }));
       mutation = operation.then(() => {}, () => {});
       response.end(JSON.stringify(await operation)); return;
+    }
+    const setup = /^\/api\/terminals\/([a-zA-Z0-9_-]+)\/setup$/.exec(url.pathname);
+    if (request.method === 'POST' && setup) {
+      const input = await body(request), workspaceId = resourceId(url.searchParams.get('workspaceId'));
+      const operation = mutation.then(() => advanceSetup(setup[1]!, workspaceId, input.runtimeId, input.step, catalog, {
+        type: id => terminalTypes.find(id),
+        write: (terminal, data) => typeLine(terminal, data),
+        save: next => { saveCatalog(next); catalog = next; },
+      }));
+      mutation = operation.then(() => {}, () => {});
+      response.end(JSON.stringify(await status(await operation))); return;
     }
     const kill = /^\/api\/terminals\/([a-zA-Z0-9_-]+)\/kill$/.exec(url.pathname);
     if (request.method === 'POST' && kill) {

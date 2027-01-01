@@ -38,6 +38,8 @@ export interface TerminalRecord {
   /** Agent identity and icon at launch, retained if its preset is later edited or removed. */
   specialAgent?: { id: string; name: string; icon: TerminalTypeIcon };
   state: "starting" | "running" | "exited" | "unavailable";
+  /** Started from a type whose program wasn't installed: a shell offering to install it, then the program showing its sign-in steps. */
+  setup?: "install" | "sign-in";
   exitCode?: number; error?: string;
   activity?: TerminalActivity;
   /** Absent for shells, before the first captured prompt, and from hosts that predate task headers. */
@@ -120,6 +122,8 @@ export interface CreateTerminalRequest {
   typeId?: string;
   specialAgentId?: string;
   autoApproval?: AutoApprovalChoice;
+  /** If the type's program isn't installed, open a shell that offers to install it. */
+  setup?: true;
 }
 export interface TerminalUpdate {
   version: 1; runtimeId: string; sequence: number; cols: number; rows: number;
@@ -147,6 +151,7 @@ export function parseCreate(value: unknown): CreateTerminalRequest {
     ...(input.autoApproval === undefined ? {} : { autoApproval: input.autoApproval as AutoApprovalChoice }),
     ...(input.specialAgentId === undefined ? {} : { specialAgentId: resourceId(input.specialAgentId) }),
     ...(input.typeId === undefined ? {} : { typeId: terminalTypeId(input.typeId) }),
+    ...(input.setup === true ? { setup: true as const } : {}),
     ...(input.workspaceName === undefined ? {} : { workspaceName: label(input.workspaceName, "") }),
     sessionId: input.sessionId === undefined ? undefined : resourceId(input.sessionId),
     sessionName: label(input.sessionName, "Session"), name: label(input.name, String(input.profile)), profile: input.profile as TerminalProfile };
@@ -214,7 +219,15 @@ export interface TerminalType {
 }
 export interface TerminalTypeList { version: 1; revision: number; types: TerminalType[] }
 /** A type as a host reports it, with whether it can launch there. */
-export interface TerminalTypeView extends TerminalType { available: boolean; reason?: string; resolvedCommand?: string }
+export interface TerminalTypeView extends TerminalType { available: boolean; reason?: string; resolvedCommand?: string; setup?: TerminalSetup }
+/** How to install and sign in to an AI CLI on a host, in that host's own shell. */
+export interface TerminalSetup {
+  install: string; docs: string; account: string; steps: string[];
+  /** Known once it is installed: signs in using a browser on another device. */
+  remoteSignIn?: { command: string; note: string };
+  /** The installer needs curl, which this host lacks. */
+  needsCurl?: { command?: string };
+}
 export interface TerminalTypeIndex { version: 1; revision: number; types: TerminalTypeView[]; autoApprovalChoices?: readonly AutoApprovalChoice[] }
 export const MAX_TERMINAL_TYPES = 50, MAX_STARTUP_INPUT = 8000, MAX_ICON_IMAGE = 96_000;
 /** The types a new host starts with. Their IDs match the original profiles, so older terminals keep their icons. */

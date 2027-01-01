@@ -1,6 +1,6 @@
 import { builtInTerminals, TERMINAL_PROFILES } from "../../packages/sessions/index.ts";
 import type { LaunchProfile, TerminalProfile, TerminalType, TerminalTypeView } from "../../packages/sessions/index.ts";
-import { hostPlatform } from "./platform/index.ts";
+import { aiCli, aiCliSetup, brokenProgram, hostPlatform } from "./platform/index.ts";
 import type { HostPlatform } from "./platform/index.ts";
 
 export function executable(command: string): string | undefined {
@@ -22,13 +22,17 @@ export function availableProfiles(platform: HostPlatform = hostPlatform): Launch
 export function launchType(type: TerminalType, platform: HostPlatform = hostPlatform): { command: string; args: string[] } | undefined {
   if (!platform.capabilities.terminalRuntime.available) return undefined;
   if (!type.command) { const shell = platform.shell(); return shell && { command: shell.command, args: type.args.length ? [...type.args] : shell.args }; }
-  const command = platform.resolveProgram(type.command);
+  const command = platform.resolveProgram(type.command, path => !!aiCli(type.command) && !!brokenProgram(path));
   return command ? { command, args: [...type.args] } : undefined;
 }
 export function terminalTypeViews(types: readonly TerminalType[], platform: HostPlatform = hostPlatform): TerminalTypeView[] {
   return types.map(type => {
     const launch = launchType(type, platform);
-    return { ...type, available: !!launch, ...(launch ? { resolvedCommand: launch.command } : { reason: platform.capabilities.terminalRuntime.reason
-      ?? (type.command ? `${type.command} is not installed, or is not on the host service's PATH or in ~/.local/bin.` : "No shell was found on this host.") }) };
+    const copy = !launch && aiCli(type.command) ? platform.resolveProgram(type.command) : undefined;
+    const problem = copy && brokenProgram(copy);
+    const setup = platform.capabilities.terminalRuntime.available
+      ? aiCliSetup(platform.id, type.command, platform.shell(), platform.resolveExecutable, launch?.command) : undefined;
+    return { ...type, available: !!launch, ...(setup ? { setup } : {}), ...(launch ? { resolvedCommand: launch.command } : { reason: platform.capabilities.terminalRuntime.reason
+      ?? (problem ? `${copy} is installed but doesn’t run: ${problem}` : type.command ? `${type.command} is not installed, or is not on the host service's PATH or in ~/.local/bin.` : "No shell was found on this host.") }) };
   });
 }

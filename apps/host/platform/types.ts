@@ -15,7 +15,7 @@ export interface HostPlatform {
   assertHostAvailable(): void;
   resolveExecutable(command: string): string | undefined;
   /** Resolves a configured terminal program; see `commandResolver`. */
-  resolveProgram(command: string): string | undefined;
+  resolveProgram(command: string, skip?: (path: string) => boolean): string | undefined;
   shell(): Command | undefined;
   tool(name: Exclude<TerminalProfile, "shell">): Command | undefined;
   runtimeEndpoint(directory: string): string;

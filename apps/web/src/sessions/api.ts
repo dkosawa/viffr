@@ -18,6 +18,8 @@ export const sessionApi = {
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     return url.href;
   },
+  setup: (terminal: TerminalRecord, step: 'start' | 'done') => request<TerminalRecord>(`/api/terminals/${terminal.id}/setup?workspaceId=${encodeURIComponent(terminal.workspaceId)}`,
+    { runtimeId: terminal.runtimeId, step }, AbortSignal.timeout(30000), terminal.workspaceId),
   rename: (terminal: TerminalRecord, name: string) => request<TerminalRecord>(`/api/terminals/${terminal.id}/rename?workspaceId=${encodeURIComponent(terminal.workspaceId)}`,
     { runtimeId: terminal.runtimeId, name, expectedName: terminal.name }, AbortSignal.timeout(10000), terminal.workspaceId).then(value => ({ ...value, workspaceId: terminal.workspaceId })),
   kill: (terminal: TerminalRecord) => request<{ deleted: true }>(`/api/terminals/${terminal.id}/kill?workspaceId=${encodeURIComponent(terminal.workspaceId)}`,

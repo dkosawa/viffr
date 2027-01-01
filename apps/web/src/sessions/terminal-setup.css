@@ -1,0 +1,18 @@
+.terminal-setup {
+  flex:none; max-height:55%; overflow-y:auto; padding:14px 16px; font-size:13px; line-height:1.5;
+  color:#cfdde9; background:#15242c; border-bottom:1px solid #a0dccb44;
+}
+.terminal-setup h3 { margin:0 0 4px; font-size:15px; font-weight:600; color:#e6f4f0 }
+.terminal-setup p { margin:0 0 10px }
+.terminal-setup ol { margin:4px 0 12px; padding-left:20px }
+.terminal-setup .setup-command { display:flex; align-items:center; gap:8px; margin-bottom:10px; padding:6px 6px 6px 10px; border-radius:8px; background:#0b121a }
+.terminal-setup code { flex:1; min-width:0; font:12px/1.5 ui-monospace,monospace; overflow-wrap:anywhere; user-select:text }
+.terminal-setup .setup-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px }
+.terminal-setup .setup-actions+p,.terminal-setup details { margin:10px 0 0 }
+.terminal-setup button { min-height:36px; padding:6px 14px; font-size:13px; border:1px solid #4a6070; border-radius:8px; background:#20303c; color:#dce9ed }
+.terminal-setup .setup-primary { border-color:#a0dccb; background:#a0dccb; color:#10231e; font-weight:600 }
+.terminal-setup button:disabled { opacity:.5 }
+.terminal-setup button:focus-visible,.terminal-setup summary:focus-visible { outline:2px solid #a0dccb; outline-offset:2px }
+.terminal-setup a { color:#a0dccb }
+.terminal-setup summary { cursor:pointer; padding:4px 0 }
+.terminal-setup .setup-error { margin:10px 0 0; color:#f3bac3 }
