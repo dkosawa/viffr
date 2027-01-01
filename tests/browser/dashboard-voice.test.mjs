@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,10 @@ async function withDashboard(run, microphone = process.env.VIFFR_TEST_VOICE_SAMP
     server: { host: '127.0.0.1', port: 0, watch: { ignored: ['**/chrome/**'] }, fs: { allow: [root, source] } },
     plugins: [{ name: 'optional-local-transcription-test', configureServer(server) {
       server.middlewares.use((request, response, next) => {
+        if (request.url === '/api/files/transfer/' + 'a'.repeat(64) + '/download') {
+          response.writeHead(200, { 'content-disposition': 'attachment; filename="viffr-cloudflare-dns.txt"', 'content-type': 'application/octet-stream' });
+          response.end('DNS fixture'); return;
+        }
         if (process.env.VIFFR_TEST_VOICE_DATA_DIR && request.url?.startsWith('/api/dictation/')) {
           proxyApi(request, response, { dataDirectory: process.env.VIFFR_TEST_VOICE_DATA_DIR, hostPort: Number(process.env.VIFFR_TEST_VOICE_HOST_PORT || 4317), webPort: server.httpServer.address().port }); return;
         }
@@ -92,14 +96,14 @@ test('Session Files on a phone shows only host-confirmed files and fails closed'
     await openCard('Stock Scout');
     await until("document.querySelector('.xterm-rows')?.textContent.includes('GPT-6.3-Astra')");
     const openFiles = () => evaluate("document.querySelector('.session-files-button').click()");
-    const listed = () => evaluate("[...document.querySelectorAll('.session-files>button strong')].map(el => el.textContent)");
+    const listed = () => evaluate("[...document.querySelectorAll('.session-file-name strong')].map(el => el.textContent)");
     await openFiles();
     await until('!!voiceTest.verify');
     assert.deepEqual(await evaluate('voiceTest.candidates'),
       ['GPT-6.3-Astra', 'Attachments/viffr-cloudflare.txt', 'viffr.service', 'missing.txt', 'www.viffr.com']);
     assert.deepEqual(await listed(), []);
     await evaluate("voiceTest.verify({ paths: ['Attachments/viffr-cloudflare.txt'] }, 200)");
-    await until("!!document.querySelector('.session-files>button')");
+    await until("!!document.querySelector('.session-file-name')");
     assert.deepEqual(await listed(), ['viffr-cloudflare.txt']);
     assert.deepEqual(await evaluate("[...document.querySelectorAll('.session-transfers h3')].map(el => el.textContent)"),
       ['Add files to session', 'Download files from session']);
@@ -108,7 +112,8 @@ test('Session Files on a phone shows only host-confirmed files and fails closed'
     assert.ok(await evaluate("document.querySelector('.transfer-dialog').scrollWidth <= document.querySelector('.transfer-dialog').clientWidth"));
     if (process.env.VIFFR_TEST_SCREENSHOTS) writeFileSync(join(process.env.VIFFR_TEST_SCREENSHOTS, 'session-files.png'),
       Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64'));
-    await evaluate("voiceTest.verify = null; document.querySelector('.transfer-dialog header button').click()");
+    await evaluate("voiceTest.screen = 'Screen cleared'; voiceTest.verify = null; document.querySelector('.transfer-dialog header button').click()");
+    await until("document.querySelector('.xterm-rows')?.textContent.includes('Screen cleared')");
     await openFiles();
     await until('!!voiceTest.verify');
     await evaluate("voiceTest.verify({ error: 'Host unavailable' }, 503)");
@@ -2193,4 +2198,56 @@ test('a queued model picker waits for the task and a clear prompt, preserves dra
     await delay(2500);
     assert.deepEqual(await writes(), ['/model','\r','\x1b'], 'no delayed command after losing input control');
     assert.deepEqual(await evaluate('voiceTest.errors'), []);
+  }));
+
+test('Session Files finds a recent workspace file behind a truncated tab and downloads in one tap', browserOptions, () =>
+  withDashboard(async ({ cdp, evaluate, until, load, openCard, click }) => {
+    const folder = mkdtempSync(join(tmpdir(), 'viffr-download-'));
+    try {
+      await cdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
+      await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      await load('?multi');
+      await evaluate(`{
+        voiceTest.screen = '\\x1b[?1049hviff…s.txt\\r\\n1 viffr.com. 300 IN A 162.159.143.30';
+        const original = window.fetch;
+        voiceTest.prepared = [];
+        window.fetch = (url, init) => {
+          const path = String(url);
+          if (path === '/api/files/list?workspaceId=w') {
+            return Response.json({root:'/fixture',path:'/fixture',entries:[
+              {name:'.env',kind:'file',modifiedAt:'2026-05-03'}, {name:'source',kind:'directory'},
+              {name:'viffr-cloudflare-dns.txt',kind:'file',modifiedAt:'2026-05-02'}
+            ]});
+          }
+          if (path === '/api/files/session-files?workspaceId=w') {
+            voiceTest.candidates = JSON.parse(init.body).paths;
+            return Response.json({paths:['viffr-cloudflare-dns.txt','unrequested.txt']});
+          }
+          if (path === '/api/files/prepare?workspaceId=w') {
+            voiceTest.prepared.push(JSON.parse(init.body).path);
+            return Response.json({name:'viffr-cloudflare-dns.txt',token:'a'.repeat(64),size:11,path:'/fixture/viffr-cloudflare-dns.txt'});
+          }
+          return original(url,init);
+        };
+      }`);
+      await openCard('Stock Scout');
+      await until("document.querySelector('.xterm-rows')?.textContent.includes('viff…s.txt')");
+      await evaluate("document.querySelector('.session-files-button').click()");
+      await until("!!document.querySelector('.session-download')");
+      assert.ok(await evaluate("voiceTest.candidates.includes('viffr-cloudflare-dns.txt')"));
+      assert.deepEqual(await evaluate("voiceTest.prepared"), []);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('.session-file-name strong')].map(el=>el.textContent)"), ['viffr-cloudflare-dns.txt']);
+      assert.ok(await evaluate("document.querySelector('.session-files').innerText.includes('Recent workspace files')"));
+      assert.ok(await evaluate("document.querySelector('.session-download').getBoundingClientRect().bottom < innerHeight"));
+      assert.ok(await evaluate("document.querySelector('.transfer-dialog').scrollWidth <= document.querySelector('.transfer-dialog').clientWidth"));
+      if (process.env.VIFFR_TEST_SCREENSHOTS) writeFileSync(join(process.env.VIFFR_TEST_SCREENSHOTS, 'session-download.png'),
+        Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64'));
+      await click('Download viffr-cloudflare-dns.txt');
+      const saved = join(folder, 'viffr-cloudflare-dns.txt');
+      for (let i = 0; i < 80 && !existsSync(saved); i++) await delay(100);
+      assert.equal(readFileSync(saved, 'utf8'), 'DNS fixture');
+      assert.deepEqual(await evaluate("voiceTest.prepared"), ['viffr-cloudflare-dns.txt']);
+      await click('Open viffr-cloudflare-dns.txt');
+      await until("!!document.querySelector('.file-transfer a[download]')");
+    } finally { rmSync(folder, { recursive: true, force: true }); }
   }));

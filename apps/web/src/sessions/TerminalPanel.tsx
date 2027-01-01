@@ -94,7 +94,7 @@ function Panel({ record, debates, onOpenViff, onChanged, onKilled, killUnavailab
       setViffError(error instanceof Error ? error.message : 'Could not open this Viff.');
     }
   });
-  const sessionFiles = useRef<() => string[]>(() => []);
+  const sessionFiles = useRef<(replies: string[]) => string[]>(() => []);
   const dictationAction = useRef<((text?: string, mode?: 'send' | 'attach', enter?: boolean) => Promise<{ promptWarning?: string }>) | null>(null);
   const confirmModelPrompt = useRef<() => Promise<boolean>>(async () => false);
   const sendKeys = useRef<(data: string) => boolean>(() => false);
@@ -655,7 +655,8 @@ function Panel({ record, debates, onOpenViff, onChanged, onKilled, killUnavailab
         onPointerDown={event => event.preventDefault()} onClick={() => liveTerminal?.input('\x1b')}>Esc</button>}
       {shows('files') && <button type="button" className="session-files-button" aria-haspopup="dialog" title="Session files and attachments" onClick={() => {
         blurTerminal.current();
-        setFiles({ paths: sessionFiles.current() });
+        const replies = [...chat.history, chat.turn].flatMap(turn => turn.reply ? [turn.reply] : []);
+        setFiles({ paths: sessionFiles.current(replies) });
       }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11-9 9a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7L9 17.4a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
         Files

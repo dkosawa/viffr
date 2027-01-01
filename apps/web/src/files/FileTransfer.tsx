@@ -4,10 +4,21 @@ import { hostPathName, hostPathRelative } from '../../../../packages/files/index
 import { linkedFile, privateFileLink } from './file-link.ts';
 import { workspaceRequestTarget } from '../connections/request.ts';
 import { fileApi, fileRequest } from './api.ts';
+import { downloadCandidates } from './session-downloads.ts';
 import { formatBytes } from './FileEntries.tsx';
 import './transfer.css';
 
 interface Transfer { token: string; name: string; path: string; size: number; media?: string }
+
+async function prepareFile(workspaceId: string, path: string, signal: AbortSignal) {
+  const file = await fileRequest<Transfer>(workspaceId, 'prepare', { path }, undefined, signal);
+  if (!/^[a-f0-9]{64}$/.test(file.token)) throw new Error('Invalid file link.');
+  return file;
+}
+
+function transferUrl(workspaceId: string, token: string, action: 'download' | 'play') {
+  return workspaceRequestTarget(workspaceId, '/api/files/transfer/' + token + '/' + action).path;
+}
 
 function SmallPreview({ file, url }: { file: Transfer; url: string }) {
   const [image, setImage] = useState('');
@@ -46,9 +57,8 @@ export function FileTransfer({ workspaceId, path, standalone = false }: { worksp
     const controller = new AbortController();
     loading.current = controller;
     setError(''); setFile(undefined); setPrepared(undefined); setSharing(false); setPage('');
-    fileRequest<Transfer>(workspaceId, 'prepare', { path }, undefined, controller.signal).then(result => {
+    prepareFile(workspaceId, path, controller.signal).then(result => {
       if (controller.signal.aborted) return;
-      if (!/^[a-f0-9]{64}$/.test(result.token)) throw new Error('Invalid file link.');
       setFile(result);
       if (!standalone) void fileApi.library(workspaceId).then(({ root }) => {
         if (!root || controller.signal.aborted) return;
@@ -60,7 +70,7 @@ export function FileTransfer({ workspaceId, path, standalone = false }: { worksp
     }).catch(e => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
   }, [workspaceId, path, attempt, standalone]);
-  const url = (action: string) => workspaceRequestTarget(workspaceId, '/api/files/transfer/' + file!.token + '/' + action).path;
+  const url = (action: 'download' | 'play') => transferUrl(workspaceId, file!.token, action);
   const playbackError = () => setError('Playback failed. Try downloading the file or reopen it to refresh the link.');
   async function share() {
     const signal = loading.current!.signal;
@@ -126,30 +136,77 @@ function FileSection({ direction, children }: { direction: 'upload' | 'download'
   </section>;
 }
 
+function DownloadRow({ workspaceId, path, onOpen }: {
+  workspaceId: string; path: string; onOpen: (path: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+  const name = hostPathName(path);
+  async function download() {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true); setError('');
+    try {
+      // Only mint a fresh grant on tap. The browser streams the file directly.
+      const file = await prepareFile(workspaceId, path, controller.signal);
+      if (controller.signal.aborted) return;
+      const link = document.createElement('a');
+      link.href = transferUrl(workspaceId, file.token, 'download');
+      link.download = file.name;
+      link.click();
+    } catch {
+      if (!controller.signal.aborted) setError('Couldn’t download this file. Tap its name for details or retry.');
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  return <div className="session-file">
+    <button type="button" className="session-file-name" aria-label={'Open ' + path} onClick={() => onOpen(path)}>
+      <strong>{name}</strong>{name !== path && <small>{path}</small>}
+    </button>
+    <button type="button" className="session-download" disabled={busy} aria-label={'Download ' + name}
+      onClick={() => void download()}>{busy ? 'Preparing…' : 'Download'}</button>
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}
+
 function SessionFileList({ workspaceId, candidates, onOpen }: {
   workspaceId: string; candidates: string[]; onOpen: (path: string) => void;
 }) {
-  const [paths, setPaths] = useState<string[] | null>();
+  const [files, setFiles] = useState<{ session: string[]; recent: string[] } | null>();
+  const [expanded, setExpanded] = useState(false);
   useEffect(() => {
-    if (!candidates.length) return;
     const controller = new AbortController();
     const { signal } = controller;
-    void fileRequest<{ paths: string[] }>(workspaceId, 'session-files', { paths: candidates }, undefined, signal)
-      .then(result => {
-        if (!signal.aborted) setPaths(result.paths.filter(path => candidates.includes(path)));
-      }).catch(() => { if (!signal.aborted) setPaths(null); });
+    async function load() {
+      const listing = await fileApi.list(workspaceId, undefined, signal).catch(() => undefined);
+      if (signal.aborted) return;
+      const { session, paths } = downloadCandidates(candidates, listing);
+      if (!paths.length && !listing) { setFiles(null); return; }
+      const verified = paths.length
+        ? (await fileRequest<{ paths: string[] }>(workspaceId, 'session-files', { paths }, undefined, signal)).paths
+        : [];
+      if (signal.aborted) return;
+      const confirmed = paths.filter(path => verified.includes(path));
+      setFiles({ session: confirmed.filter(path => session.has(path)), recent: confirmed.filter(path => !session.has(path)) });
+    }
+    void load().catch(() => { if (!signal.aborted) setFiles(null); });
     return () => controller.abort();
   }, [workspaceId, candidates]);
-  if (candidates.length && paths === undefined) return <p role="status">Checking files on the host…</p>;
-  if (paths === null) return <p role="alert">Couldn’t verify files on this host. You can still paste a path above.</p>;
-  if (!paths?.length) return <p>No files found in terminal output. You can use a full path or a workspace-relative path.</p>;
+  if (files === undefined) return <p role="status">Checking files on the host…</p>;
+  if (!files) return <p role="alert">Couldn’t verify files on this host. You can still paste a path below.</p>;
+  if (!files.session.length && !files.recent.length) return <p>No files found. Paste a file path below to open it.</p>;
+  const rows = (paths: string[]) => (expanded ? paths : paths.slice(0, 3)).map(path =>
+    <DownloadRow key={path} workspaceId={workspaceId} path={path} onOpen={onOpen}/>);
   return <>
-    <p>Files from terminal output</p>
-    {paths.map(path => {
-      const name = hostPathName(path);
-      return <button key={path} type="button" onClick={() => onOpen(path)}>
-        <strong>{name}</strong>{name !== path && <small>{path}</small>}</button>;
-    })}
+    {files.session.length > 0 && <div className="session-file-group"><p>From this session</p>{rows(files.session)}</div>}
+    {files.recent.length > 0 && <div className="session-file-group"><p>Recent workspace files</p>{rows(files.recent)}</div>}
+    {(files.session.length > 3 || files.recent.length > 3) &&
+      <button type="button" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show fewer' : 'Show more files'}</button>}
   </>;
 }
 
@@ -172,12 +229,11 @@ export function FileTransferDialog({ workspaceId, initialPath, paths, onClose, c
       <div className="session-transfers">
         {children && <FileSection direction="upload">{children}</FileSection>}
         <FileSection direction="download">
-          <p>Open a file below or paste its path, then choose <strong>Download</strong> to save it to this device.</p>
+          {paths && <SessionFileList key={workspaceId} workspaceId={workspaceId} candidates={paths} onOpen={setPath}/>}
           <form onSubmit={e => { e.preventDefault(); const input = new FormData(e.currentTarget).get('path'); if (typeof input === 'string' && input.trim()) setPath(input.trim()); }}>
-            <input name="path" aria-label="File path" placeholder="Paste a file path" autoCapitalize="none" autoCorrect="off" spellCheck={false} required/>
+            <input name="path" aria-label="File path" placeholder="Or paste a file path" autoCapitalize="none" autoCorrect="off" spellCheck={false} required/>
             <button type="submit">Open</button>
           </form>
-          {paths && <SessionFileList key={workspaceId} workspaceId={workspaceId} candidates={paths} onOpen={setPath}/>}
         </FileSection>
       </div>}
   </dialog>, document.body);

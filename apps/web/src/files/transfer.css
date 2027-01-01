@@ -13,7 +13,13 @@
 .session-files form button{color:var(--direction);background:var(--icon-bg);border-color:#405c78}
 .session-files form button:hover{background:#2d4965}
 .session-files input{flex:1;min-width:0;background:#101722;color:inherit;border:1px solid #485b6d;padding:10px;font-size:16px;border-radius:8px}
-.session-files>button{display:grid;text-align:left;gap:4px;width:100%;white-space:normal;overflow-wrap:anywhere;padding:12px}
+.session-file-group{display:grid;gap:7px;min-width:0}
+.session-file{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;border:1px solid #364c62;background:#1b2939;border-radius:10px;padding:5px}
+.session-file .session-file-name{display:grid;gap:3px;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0;padding:6px;font-size:14px;background:none;border:0;color:#e9f3ff}
+.session-file .session-file-name:hover{background:#263c53}
+.session-file .session-download{color:#0b253c;background:var(--direction);border:0;border-radius:7px;font-size:14px;padding:8px 12px;font-weight:700}
+.session-file .session-download:hover{background:#d4ebff}
+.session-file p[role=alert]{grid-column:1/-1;color:#ffb7ac;padding:0 6px 4px}
 .session-transfers p,.session-files small,.file-transfer small{margin:0;color:#bacad8;font-size:13px;line-height:1.45}
 .session-files p strong{color:var(--direction)}
 .file-transfer video,.file-transfer audio{display:block;width:100%;max-height:55dvh;background:#080f17;border-radius:10px;flex:none}

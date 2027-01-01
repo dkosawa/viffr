@@ -4,7 +4,8 @@ import headless from '@xterm/headless';
 import type { Terminal } from '@xterm/xterm';
 import { browserTransfer, byteRange } from '../apps/host/files/transfer.ts';
 import { debatePickerLabel, fileLinks, pathAt, sessionLinks, sessionPath, sessionViff, terminalLinkPath } from '../apps/web/src/sessions/terminal-files.ts';
-import { mediaType } from '../packages/files/index.ts';
+import { downloadCandidates } from '../apps/web/src/files/session-downloads.ts';
+import { mediaType, type DirectoryListing } from '../packages/files/index.ts';
 import { linkedFile, privateFileLink } from '../apps/web/src/files/file-link.ts';
 
 test('private file pages round-trip workspace-relative paths without exposing host paths in requests', () => {
@@ -120,4 +121,26 @@ test('live Codex file hyperlinks use only a matching visible workspace debate na
     assert.equal(clicked('file:///home/user/other.txt'), '/home/user/other.txt');
     assert.equal(clicked(scope.origin + privateFileLink(scope.workspaceId, name)), name);
   } finally { term.dispose(); }
+});
+
+test('session downloads recover workspace links and recent files without following arbitrary hosts', () => {
+  const root = 'C:\\Work\\Viffr';
+  const file = (name: string, modifiedAt: string) => ({ kind: 'file' as const, name, path: root + '\\' + name, modifiedAt, size: 100 });
+  const listing: DirectoryListing = { path: root, root, scope: 'C:\\', parent: 'C:\\Work', truncated: false, entries: [
+    file('old.txt', '2026-05-01'), file('viffr-cloudflare-dns.txt', '2026-05-02'), file('.env', '2026-05-03'),
+    { ...file('locked.txt', ''), unavailable: 'locked' }, { ...file('folder.txt', ''), kind: 'directory' },
+    { ...file('shortcut.txt', ''), kind: 'symlink' },
+  ] };
+  const links = ['file://machine/C:/Work/Viffr/Exports/Sales%20report.pdf', 'file://machine/C:/Work/Viffr2/other.txt',
+    'file://machine/C:/Work/Viffr/../outside.txt', 'file://machine/C:/Work/Viffr/%5C%5Cother%5Cshare.txt',
+    'file://machine/C:/Work/Viffr/Exports/Sales%20report.pdf?token=1', 'file://other/share/report.pdf'];
+  assert.deepEqual(downloadCandidates(links, listing).paths,
+    ['Exports/Sales report.pdf', 'viffr-cloudflare-dns.txt', 'old.txt']);
+  assert.deepEqual(downloadCandidates([...links, 'project/report.txt']).paths, ['project/report.txt']);
+  const direct = downloadCandidates(['old.txt', 'old.txt'], listing);
+  assert.deepEqual([...direct.session], ['old.txt']);
+  assert.deepEqual(direct.paths, ['old.txt', 'viffr-cloudflare-dns.txt']);
+  const noisy = downloadCandidates(Array.from({length:100}, (_, i) => 'missing' + i + '.txt'), listing);
+  assert.equal(noisy.paths.length, 100);
+  assert.ok(noisy.paths.includes('viffr-cloudflare-dns.txt'));
 });

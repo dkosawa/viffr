@@ -135,8 +135,12 @@ export function terminalLinkPath(terminal: Terminal, uri: string, range: IBuffer
 export function attachSessionFiles(terminal: Terminal, open: (path: string) => void, scope: SessionScope) {
   const screen = terminal.element!.querySelector<HTMLElement>('.xterm-screen')!;
   const osc = new Set<string>();
+  let previous: string[] = [];
   const listener = terminal.parser.registerOscHandler(8, data => {
-    const path = sessionPath(data.slice(data.indexOf(';') + 1), scope);
+    const uri = data.slice(data.indexOf(';') + 1);
+    // Host-qualified links are candidates for the Files panel only, where
+    // downloadCandidates can check them against the actual workspace root.
+    const path = sessionPath(uri, scope) ?? (uri.length <= 1000 && /^file:\/\/[^/]/i.test(uri) ? uri : undefined);
     if (path) {
       osc.delete(path); osc.add(path);
       if (osc.size > 100) osc.delete(osc.values().next().value!);
@@ -193,7 +197,17 @@ export function attachSessionFiles(terminal: Terminal, open: (path: string) => v
   screen.addEventListener('mouseup', end);
   screen.addEventListener('mouseleave', cancel);
   return {
-    list: () => [...new Set([...osc, ...fileLinks(terminalCopyText(terminal.buffer.active).text, scope).map(link => link.path)].reverse())].slice(0, 100),
+    list: (replies: string[] = []) => {
+      const { normal, active } = terminal.buffer;
+      const paths = (text: string) => fileLinks(text, scope).map(link => link.path);
+      // A full-screen viewer can hide the original transcript on a phone.
+      const sources = [terminalCopyText(normal).text, ...(active === normal ? [] : [terminalCopyText(active).text]), ...replies];
+      // A snapshot resets the screen before repainting. Remember only bounded
+      // suggestions for this terminal, never grants or verification results.
+      const latest = [...osc].reverse().concat(sources.flatMap(paths).reverse());
+      previous = [...new Set([...latest, ...previous])].slice(0, 100);
+      return previous;
+    },
     dispose() {
       listener.dispose();
       screen.removeEventListener('touchend', touchEnd);
