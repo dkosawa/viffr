@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.22.0'
+          node-version: '24.24.0'
           cache: npm
       - name: Install the reviewed Rust toolchain
         run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
@@ -134,7 +134,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.22.0'
+          node-version: '24.24.0'
       - run: npm run desktop:install
       - name: Build the desktop installer
         run: node scripts/desktop.mjs package "${{ env.VERSION }}"

@@ -7,7 +7,7 @@ export function servicePackage(pkg: Package, lock: Lock) {
   if (lock.lockfileVersion !== 3) throw new Error('Service packaging requires lockfile version 3.');
   // Releases launch the bundled Rust runtime; legacy Node-keeper dev dependencies
   // (node-pty and addon-serialize) are not needed by the service process.
-  const roots = ['@xterm/headless', '@modelcontextprotocol/sdk', 'zod', 'ws'];
+  const roots = ['@xterm/headless', '@modelcontextprotocol/sdk', 'zod', 'ws', 'quickjs-emscripten'];
   const dependencies = Object.fromEntries(roots.map(name => {
     if (!pkg.dependencies[name]) throw new Error(`Missing service dependency ${name}`);
     return [name, pkg.dependencies[name]];

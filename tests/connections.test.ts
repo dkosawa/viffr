@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { dashboardWorkspaces, remoteWorkspaceId, workspaceScope, parseMachine } from '../packages/connections/index.ts';
 import { workspaceRequestTarget } from '../apps/web/src/connections/request.ts';
 import { sshArguments, sshCapability, sshExecutable } from '../apps/host/platform/ssh.ts';
@@ -81,6 +82,16 @@ test('service-only package retains locked server dependencies and omits frontend
   for (const name of ['react', 'react-dom', 'vite', 'monaco-editor', '@tiptap/core']) assert.equal(result.lock.packages[`node_modules/${name}`], undefined);
   for (const [path, entry] of Object.entries(result.lock.packages)) if (path) {
     assert.equal(entry.version, lock.packages[path].version); assert.equal(entry.integrity, lock.packages[path].integrity);
+  }
+  // Every package the server imports must ship; these three serve only source checkouts and older Node keepers.
+  const development = new Set(['vite', 'node-pty', '@xterm/addon-serialize']);
+  for (const folder of ['../apps/host/', '../packages/']) {
+    const root = new URL(folder, import.meta.url);
+    for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) if (file.endsWith('.ts')) {
+      const source = readFileSync(join(fileURLToPath(root), file), 'utf8');
+      for (const [, name] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"]((?:@[\w.-]+\/)?[\w-][\w.-]*)(?:\/[^'"]*)?['"]/g))
+        if (!development.has(name!)) assert.ok(result.lock.packages[`node_modules/${name}`], `${folder}${file} needs ${name}`);
+    }
   }
 });
 
