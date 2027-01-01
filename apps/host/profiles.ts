@@ -1,6 +1,6 @@
 import { builtInTerminals, TERMINAL_PROFILES } from "../../packages/sessions/index.ts";
 import type { LaunchProfile, TerminalProfile, TerminalType, TerminalTypeView } from "../../packages/sessions/index.ts";
-import { aiCli, aiCliSetup, brokenProgram, hostPlatform } from "./platform/index.ts";
+import { aiCli, aiCliSetup, brokenProgram, checkedVersion, hostPlatform } from "./platform/index.ts";
 import type { HostPlatform } from "./platform/index.ts";
 
 export function executable(command: string): string | undefined {
@@ -13,8 +13,10 @@ export function launchProfile(profile: TerminalProfile, platform: HostPlatform =
 export function availableProfiles(platform: HostPlatform = hostPlatform): LaunchProfile[] {
   return TERMINAL_PROFILES.map(id => {
     const { name: title, command } = builtInTerminals[id];
-    const available = !!launchProfile(id, platform);
-    return { id, title, available, reason: available ? undefined : platform.capabilities.terminalRuntime.reason
+    const launch = launchProfile(id, platform);
+    const available = !!launch;
+    const version = launch && id !== 'shell' ? checkedVersion(launch.command) : undefined;
+    return { id, title, available, ...(version && { version }), reason: available ? undefined : platform.capabilities.terminalRuntime.reason
       ?? `${command || title} is not installed or is not on the host service's PATH.` };
   });
 }

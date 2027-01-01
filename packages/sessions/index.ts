@@ -29,7 +29,7 @@ export const builtInTerminals = {
   antigravity: { name: "Antigravity", command: "agy" },
 } as const satisfies Record<TerminalProfile, { name: string; command: string }>;
 export interface TerminalPrompt { text: string; submittedAt: string; source: "visible-input"; truncated: boolean }
-export interface LaunchProfile { id: TerminalProfile; title: string; available: boolean; reason?: string }
+export interface LaunchProfile { id: TerminalProfile; version?: string; title: string; available: boolean; reason?: string }
 export interface TerminalRecord {
   id: string; workspaceId: string; sessionId: string; runtimeId: string;
   name: string; profile: TerminalProfile; createdAt: string;

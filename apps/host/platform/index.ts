@@ -92,4 +92,5 @@ export type { LocalWhisperService } from './transcription.ts';
 export { bundledWhisperCapability, runBundledWhisper, whisperAssets, whisperModel, installWhisperModel } from './whisper.ts';
 export { AgentTimeout, runAgent } from './agent-run.ts';
 export type { AgentRun } from './agent-run.ts';
-export { aiCli, aiCliSetup, brokenProgram, checkProgram, shellLine } from './ai-cli.ts';
+export { aiCli, aiCliSetup, brokenProgram, checkedVersion, checkProgram, shellLine } from './ai-cli.ts';
+export { serviceVersions } from './versions.ts';

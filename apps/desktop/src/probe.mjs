@@ -1,6 +1,7 @@
 // Identify a ready Viffr web service on IPv4 loopback before the window navigates to it.
 // Only bounded HTTP headers are read: no bodies, redirects, credentials, DNS, proxies or TLS.
 import { connect } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const headerLimit = 8192;
 
@@ -26,14 +27,18 @@ export function check(port) {
     const socket = connect({ host: '127.0.0.1', port });
     const finish = error => {
       if (settled) return;
-      settled = true; socket.destroy();
+      settled = true; clearTimeout(deadline); socket.destroy();
       if (error) reject(error); else resolve();
     };
     const examine = () => { try { verifyHeaders(received); finish(); } catch (error) { finish(error); } };
-    socket.setTimeout(2000, () => finish(new Error('Cannot reach Viffr. Start the installed service or your SSH tunnel, then retry.')));
+    // Leave time for Windows to report a refused connection. A timeout must
+    // never be mistaken for permission to provision a new service.
+    let deadline = setTimeout(() => finish(new Error(`Cannot reach Viffr on port ${port}. Connection timed out. Check the port and retry.`)), 5000);
     socket.once('error', error => finish(Object.assign(new Error('Cannot reach Viffr. Start the installed service or your SSH tunnel, then retry.'), { code: error.code })));
     socket.once('connect', () => {
-      socket.setTimeout(3000, () => finish(new Error('The Viffr web service did not answer in time.')));
+      clearTimeout(deadline);
+      // Bound the complete response header, even if data keeps trickling in.
+      deadline = setTimeout(() => finish(new Error('The Viffr web service did not answer in time.')), 3000);
       socket.write(`GET /api/host HTTP/1.1\r\nHost: localhost:${port}\r\nx-workspace-client: 1\r\nConnection: close\r\n\r\n`);
     });
     socket.setEncoding('latin1');
@@ -49,14 +54,20 @@ export function check(port) {
 export async function connectLocal(port, start, probe = check) {
   try { await probe(port); return; }
   catch (error) { if (!start || error.code !== 'ECONNREFUSED') throw error; }
-  await start(port);
+  // A launcher can still be waiting for subprocess handles to close after
+  // the dashboard is usable. Never navigate until the identity check passes.
+  const started = start(port).then(() => true);
+  while (!await Promise.race([started, delay(1000, false)])) {
+    try { await probe(port); return; }
+    catch { /* The launcher is still working. Check again after it finishes. */ }
+  }
   const deadline = Date.now() + 30000;
   for (;;) {
     try { await probe(port); return; }
     catch (error) {
       if (error.code !== 'ECONNREFUSED') throw error;
       if (Date.now() >= deadline) throw new Error('Viffr is still starting. Retry or check the service logs.');
-      await new Promise(resolve => setTimeout(resolve, 250));
+      await delay(250);
     }
   }
 }

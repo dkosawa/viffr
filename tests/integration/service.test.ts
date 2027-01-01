@@ -53,7 +53,7 @@ test('release-to-development handoff preserves a live terminal and manages its o
     cpSync(join(source, 'runtime-manifest.json'), join(checkout, 'runtime-manifest.json'));
     cpSync(join(source, 'bin/runtimes'), join(checkout, 'bin/runtimes'), { recursive: true });
   }
-  writeFileSync(join(release, 'viffr-release.json'), '{"version":1,"dataVersion":1,"runtimeProtocol":1}');
+  writeFileSync(join(release, 'viffr-release.json'), '{"version":1,"dataVersion":1,"runtimeProtocol":1,"releaseVersion":"0.1.0-alpha.37"}');
   let gatewayPort: number;
   do { gatewayPort = await freePort(); } while ([webPort, hostPort].includes(gatewayPort));
   const config: ServiceConfig = { version: 1, mode: 'release', release, checkout, dataDirectory, runtimeSources: [release, checkout], webPort, hostPort,
@@ -121,6 +121,9 @@ test('release-to-development handoff preserves a live terminal and manages its o
   try {
     await start();
     await desktopReady();
+    const info = await api<{ versions: { service: string; node: string } }>('/api/host');
+    assert.equal(info.versions.service, '0.1.0-alpha.37');
+    assert.equal(info.versions.node, process.versions.node);
     assert.match(await (await fetch(base)).text(), /Release fixture/);
     assert.equal((await fetch(base + '/api/host')).status, 403);
     assert.equal((await fetch(base + '/api/host', { headers: { 'x-workspace-client': '1', origin: 'https://evil.example' } })).status, 403);

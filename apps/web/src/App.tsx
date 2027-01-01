@@ -34,6 +34,7 @@ import { AppearanceSettings } from "./appearance/AppearanceSettings.tsx";
 import { TerminalColors } from "./sessions/SessionColor.tsx";
 import { account } from './account.ts';
 import { Accounts } from './Login.tsx';
+import { AboutSettings } from "./settings/AboutSettings.tsx";
 import { RemoteAccessSettings } from "./settings/RemoteAccessSettings.tsx";
 
 import { hasUnsavedLayouts, flushLayouts, useLayoutSaveErrors, forgetWorkspaceLayout } from "./workspaces/useWorkspaceLayout.ts";
@@ -174,6 +175,7 @@ export function App() {
     ...commonSections(null),
     ...(account ? [{ id: 'devices', title: 'Devices', content: <Accounts/> }] : []),
     ...(!account || account.admin ? [{ id: 'remote-access', title: 'Remote access', content: <RemoteAccessSettings/> }] : []),
+    { id: 'about', title: 'About', content: <AboutSettings/> },
   ]}/>}{creating && <CreateWorkspaceDialog index={machines} onMachinesChanged={acceptMachines} connectionError={machineError} onOpenWorkspace={openWorkspace} onClose={() => setCreating(false)} onCreate={async (name, description, machineId) => {
     if (!leaveDocumentViews()) throw new Error("Save your edits before leaving this view.");
     const created = await create(name, description, machineId);

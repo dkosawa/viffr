@@ -1,3 +1,4 @@
+import type { ServiceVersions } from "../../../../packages/contracts/index.ts";
 import type { CreateTerminalRequest, LaunchProfile, SessionList, TerminalRecord, TerminalUpdate, TerminalPrompt } from "../../../../packages/sessions/index.ts";
 import { workspaceFetch, workspaceRequestTarget } from '../connections/request.ts';
 
@@ -26,6 +27,7 @@ export const sessionApi = {
     { runtimeId: terminal.runtimeId, confirmTerminalId: terminal.id }, AbortSignal.timeout(30000), terminal.workspaceId),
   prompt: (terminal: TerminalRecord, signal?: AbortSignal) => request<{ prompt: TerminalPrompt | null }>(`/api/terminals/${terminal.id}/prompt?workspaceId=${encodeURIComponent(terminal.workspaceId)}`, undefined, signal, terminal.workspaceId),
   deleteWorkspace: (workspaceId: string) => request<{ deleted: true }>(`/api/workspaces/${encodeURIComponent(workspaceId)}/delete`, { confirmWorkspaceId: workspaceId }, undefined, workspaceId),
+  versions: (signal: AbortSignal) => request<{ versions?: ServiceVersions; profiles: LaunchProfile[] }>('/api/host', undefined, AbortSignal.any([signal, AbortSignal.timeout(10000)])),
   profiles: (workspaceId?: string) => request<{ version: 1; profiles: LaunchProfile[] }>("/api/host", undefined, undefined, workspaceId),
   list: (workspaceId: string, signal?: AbortSignal) => request<SessionList>(`/api/sessions?workspaceId=${encodeURIComponent(workspaceId)}`, undefined, signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000), workspaceId)
     .then(value => ({ ...value, terminals: value.terminals.map(item => ({ ...item, workspaceId })), sessions: value.sessions.map(item => ({ ...item, workspaceId })) })),

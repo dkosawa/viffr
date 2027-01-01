@@ -25,6 +25,18 @@ test('only a refused connection may start a service, and it must pass a fresh id
   assert.equal(attempts, 2);
 });
 
+test('Desktop opens an identified dashboard even when the launcher has not exited', { timeout: 5000 }, async () => {
+  let attempts = 0, starts = 0;
+  let finish!: () => void;
+  const launcher = new Promise<void>(resolve => { finish = resolve; });
+  await connectLocal(5173, () => { starts++; return launcher; }, async () => {
+    if (++attempts === 1) throw Object.assign(new Error('offline'), { code: 'ECONNREFUSED' });
+  });
+  assert.equal(starts, 1);
+  assert.equal(attempts, 2);
+  finish();
+});
+
 test('automatic setup is for clean default installations only and never replaces existing files', t => {
   const home = mkdtempSync(join(tmpdir(), 'viffr desktop '));
   t.after(() => rmSync(home, { recursive: true, force: true }));

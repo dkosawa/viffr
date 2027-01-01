@@ -12,6 +12,7 @@ if (process.argv.includes('--describe')) {
   process.exit(0);
 }
 
+const desktopVersion = app.getVersion() + (app.isPackaged ? '' : ' (development)');
 const here = dirname(fileURLToPath(import.meta.url));
 const ui = join(here, '..', 'ui');
 const permitted = new Set(['clipboard-read', 'clipboard-sanitized-write', 'fullscreen']);
@@ -43,9 +44,10 @@ function confirmUnsavedClose(event) {
 }
 
 const setupModule = join(process.resourcesPath, 'desktop-service.mjs');
-const startLocal = app.isPackaged && existsSync(setupModule) ? async port => {
+const startLocal = app.isPackaged && existsSync(setupModule) ? async (port, progress) => {
   const { ensureService } = await import(pathToFileURL(setupModule).href);
-  await ensureService(process.resourcesPath, app.getVersion(), port);
+  await ensureService(process.resourcesPath, app.getVersion(), port, progress);
+  progress('Waiting for the dashboard to respond…');
 } : undefined;
 
 let microphonePort;
@@ -72,9 +74,14 @@ function createWindow() {
     width: 1440, height: 960, minWidth: 800, minHeight: 600,
     title: app.getName(), backgroundColor: '#080d15', autoHideMenuBar: true,
     icon: join(ui, 'brand.png'),
-    webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+    webPreferences: { additionalArguments: [`--viffr-desktop-version=${desktopVersion}`], preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   const contents = window.webContents;
+  // Older dashboards do not have About. Keep the shell version visible there too.
+  window.on('page-title-updated', (event, title) => {
+    event.preventDefault();
+    window.setTitle(`${title} · Desktop ${desktopVersion}`);
+  });
   const guard = (event, url) => {
     if (canNavigate(url, selectedPort)) return;
     event.preventDefault();
@@ -126,7 +133,10 @@ else {
       connecting = true;
       try {
         if (event.sender !== window?.webContents || event.senderFrame !== event.sender.mainFrame || !isBundled(event.senderFrame?.url)) throw new Error('Only the connection screen can select a service.');
-        await connectLocal(validatePort(port), startLocal);
+        const progress = message => {
+          if (!event.sender.isDestroyed() && isBundled(event.sender.getURL())) event.sender.send('viffr:progress', message);
+        };
+        await connectLocal(validatePort(port), startLocal && (localPort => startLocal(localPort, progress)));
         selectedPort = port;
         return { url: serviceUrl(port) };
       } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }

@@ -69,21 +69,24 @@ async function requireFreePort(port: number) {
   });
 }
 
-export async function ensureService(resources: string, version: string, port: number) {
+export async function ensureService(resources: string, version: string, port: number, progress?: (message: string) => void) {
   const paths = servicePaths();
   const plan = desktopPlan(port, paths);
   const options = { windowsHide: true, timeout: 300000 };
   if (plan === 'start') {
+    progress?.('Starting the installed Viffr service…');
     await exec(paths.command, ['start'], options);
     return;
   }
   await requireFreePort(4317);
+  progress?.('Unpacking the bundled service. Keep this window open…');
   const { directory, node } = await extractService(resources, version, join(dirname(paths.data), 'releases'));
   // Setup may have registered this copy even if enabling it fails. Never delete
   // a release after handing it to the installer.
   if (desktopPlan(port, paths) !== 'setup') throw new Error('Another installation completed. Retry to connect.');
   await requireFreePort(port);
   await requireFreePort(4317);
+  progress?.('Installing the local service and setting up automatic startup…');
   await exec(node, [join(directory, 'viffr.mjs'), 'setup'], {
     ...options, cwd: directory, env: process.platform === 'win32' ? { ...process.env, VIFFR_WINDOWS_PREVIEW: '1' } : process.env,
   });

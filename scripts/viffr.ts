@@ -1,4 +1,4 @@
-import { hostPlatform, ensurePrivateDirectory, createPrivateFile } from '../apps/host/platform/index.ts';
+import { hostPlatform, serviceVersions, ensurePrivateDirectory, createPrivateFile } from '../apps/host/platform/index.ts';
 import { parseArgs } from 'node:util';
 import { existsSync, realpathSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
@@ -8,8 +8,11 @@ import { mcpLaunch } from '../apps/host/service/mcp.ts';
 import { readConfig, writeConfig, verifyTarget, switchMode, selectedSource, serviceInterface } from '../apps/host/service/config.ts';
 import type { ServiceConfig } from '../apps/host/service/config.ts';
 
+// The stable launcher may outlive the service release it originally installed.
+declare const __VIFFR_LAUNCHER_VERSION__: string;
+const launcherVersion = typeof __VIFFR_LAUNCHER_VERSION__ === 'string' ? __VIFFR_LAUNCHER_VERSION__ : 'development';
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-  config: { type: 'string' }, checkout: { type: 'string' }, 'data-dir': { type: 'string' },
+  version: { type: 'boolean' }, config: { type: 'string' }, checkout: { type: 'string' }, 'data-dir': { type: 'string' },
   source: { type: 'string' }, 'legacy-source': { type: 'string' },
   headless: { type: 'boolean' },
   access: { type: 'string' }, workspace: { type: 'string' },
@@ -50,8 +53,10 @@ function requireInstalledConfig() {
   if (registration.configFile !== configFile) throw new Error('This configuration is not the one registered with viffr.service. Use run for a foreground instance, or install this configuration deliberately.');
 }
 try {
-  if (command === 'help') {
+  if (values.version || command === 'version') console.log(`Viffr launcher ${launcherVersion}`);
+  else if (command === 'help') {
     console.log(`Viffr service commands:
+  --version                   Show the version of this launcher
   init --checkout PATH --data-dir PATH [--legacy-source PATH] [--headless]
   setup [--data-dir PATH] [--headless]  Install a downloaded release as a user service
   install                     Install the user service and stable viffr launcher
@@ -124,6 +129,7 @@ All commands accept --config PATH. Development uses your real data. Stop old man
       Object.assign(process.env, launch.env);
       await import(pathToFileURL(launch.entry).href);
     } else if (command === 'run') {
+    process.env.WORKSPACE_LAUNCHER_VERSION = launcherVersion;
       const config = readConfig(configFile); verifyTarget(config);
       // Set this before importing any host module: storage paths are resolved on import.
       process.env.WORKSPACE_DATA_DIR = config.dataDirectory;
@@ -136,7 +142,7 @@ All commands accept --config PATH. Development uses your real data. Stop old man
     } else if (['enable', 'start', 'stop', 'restart', 'status'].includes(command)) {
       requireInstalledConfig();
       const config = readConfig(configFile);
-      if (command === 'status') console.log(JSON.stringify({ mode: config.mode, source: selectedSource(config), dataDirectory: config.dataDirectory, url: `http://localhost:${config.webPort}` }, null, 2));
+      if (command === 'status') console.log(JSON.stringify({ mode: config.mode, launcherVersion, configuredVersions: serviceVersions(selectedSource(config)), source: selectedSource(config), dataDirectory: config.dataDirectory, url: `http://localhost:${config.webPort}` }, null, 2));
       else if (command !== 'stop') verifyTarget(config);
       console.log(await serviceManager(command as 'enable' | 'start' | 'stop' | 'restart' | 'status'));
     } else throw new Error('Unknown command. Run with help.');

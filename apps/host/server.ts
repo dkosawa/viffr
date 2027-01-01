@@ -36,7 +36,7 @@ import type { TerminalUpdate } from '../../packages/sessions/index.ts';
 import { fileRequest, transfers } from "./files/routes.ts";
 import { receiveAttachment } from './files/attachment.ts';
 import { transferPath } from './files/transfer.ts';
-import { hostPlatform, runAgent, ensurePrivateDirectory, validatePrivateFile, createPrivateFile } from "./platform/index.ts";
+import { hostPlatform, serviceVersions, runAgent, ensurePrivateDirectory, validatePrivateFile, createPrivateFile } from "./platform/index.ts";
 import { noteRequest } from "./notes/routes.ts";
 import { viffRequest } from "./viffs/routes.ts";
 import { debateRequest } from "./debates/routes.ts";
@@ -59,6 +59,7 @@ export function setTailscaleSettings(controller: TailscaleSettingsController) { 
 hostPlatform.assertHostAvailable();
 ensurePrivateDirectory(dataRoot);
 const releaseOwnership = await acquireHostLock(dataRoot);
+const versions = serviceVersions();
 const tokenPath = join(dataRoot, "host.token");
 if (!existsSync(tokenPath)) createPrivateFile(tokenPath, randomBytes(32).toString("hex"));
 validatePrivateFile(tokenPath);
@@ -252,7 +253,7 @@ const server = createServer(async (request, response) => {
     const targetHost = request.headers['x-viffr-target-host'];
     if (targetHost !== undefined && targetHost !== workspaceState.list().hostId) throw new ConnectionError('The remote host identity changed. Verify the machine and add the connection again.', 409);
     if (request.method === 'GET' && url.pathname === '/api/service/status') {
-      response.writeHead(managedShutdown ? 200 : process.env.WORKSPACE_MANAGED_SERVICE === '1' ? 503 : 404).end(JSON.stringify({ ready: !!managedShutdown }));
+      response.writeHead(managedShutdown ? 200 : process.env.WORKSPACE_MANAGED_SERVICE === '1' ? 503 : 404).end(JSON.stringify({ ready: !!managedShutdown, versions }));
       return;
     }
     if (request.method === 'POST' && url.pathname === '/api/service/stop') {
@@ -371,7 +372,7 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "GET" && url.pathname === "/api/host") {
       response.setHeader("x-viffr-host", "1");
-      response.end(JSON.stringify({ version: 1, connectionProtocol: 1, profiles: availableProfiles(), platform: hostPlatform.id, capabilities: hostPlatform.capabilities, executionMode: process.env.WORKSPACE_EXECUTION_MODE ?? "manual" })); return;
+      response.end(JSON.stringify({ version: 1, connectionProtocol: 1, versions, profiles: availableProfiles(), platform: hostPlatform.id, capabilities: hostPlatform.capabilities, executionMode: process.env.WORKSPACE_EXECUTION_MODE ?? "manual" })); return;
     }
     if (url.pathname === "/api/appearance" || url.pathname === "/api/appearance/image") {
       const image = url.pathname.endsWith("/image");

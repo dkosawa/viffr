@@ -45,7 +45,7 @@ cpSync(process.execPath, join(target, layout.node)); chmodSync(join(target, layo
 cpSync(nodeLicense, join(target, 'licenses/node-LICENSE'));
 cpSync('apps/web/public/licenses', join(target, 'licenses'), { recursive: true });
 cpSync('apps/web/public/third-party-notices.txt', join(target, 'licenses/integration-notices.txt'));
-await build({ entryPoints: ['scripts/viffr.ts'], outfile: join(target, 'viffr.mjs'), bundle: true, platform: 'node', format: 'esm', packages: 'external' });
+await build({ entryPoints: ['scripts/viffr.ts'], outfile: join(target, 'viffr.mjs'), define: { __VIFFR_LAUNCHER_VERSION__: JSON.stringify(version) }, bundle: true, platform: 'node', format: 'esm', packages: 'external' });
 // npm installs the locked production tree using this runner's matching Node ABI.
 const npmCli = layout.npm;
 await exec(process.execPath, [npmCli, 'ci', '--omit=dev', '--no-audit', '--no-fund'], {

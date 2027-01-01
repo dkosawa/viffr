@@ -16,7 +16,10 @@ input { width: 100%; min-width: 0; border: 1px solid #8dabc338; background: #080
 button { border: 1px solid #8debd5; background: #8debd5; color: #0c2725; font-weight: 600; cursor: pointer; }
 button:disabled { opacity: .5; cursor: wait; }
 :focus-visible { outline: 2px solid #b0a0ff; outline-offset: 3px; }
-#status { min-height: 24px; font-size: 13px; margin: 12px 0; }
+#status, #hint { font-size: 14px; margin: 12px 0; overflow-wrap: anywhere; }
+#status { color: #8debd5; }
+#connection { display: grid; gap: 14px; justify-items: start; }
+#advanced { width: 100%; }
 #status.error { color: #ffa8a8; }
 details { border-top: 1px solid #8dabc31c; padding-top: 14px; font-size: 13px; }
 summary { cursor: pointer; color: #b2c8d9; }

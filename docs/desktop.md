@@ -38,6 +38,34 @@ port, use **Local service settings**. Development services and tunnels must be
 started separately. A headless host needs a separate dashboard. See
 [service upgrades and recovery](releases.md).
 
+## Check what is running
+
+Open **Dashboard settings → About** and choose **Copy versions** for a bug
+report. The service reports the release it loaded at startup. Desktop reports
+its own version in the window title and connection screen. In a browser,
+About identifies the browser as the client. It cannot inspect a separate
+Desktop installation.
+
+About also lists the host runtime for new terminals, Node.js, bundled voice
+components and available AI tools. Tool versions come from normal launch
+checks. A running terminal may still use an older copy. An older service
+may have no About section.
+
+The installed launcher has its own version. Run `viffr --version` to check it.
+`viffr status` reports the configured release, which can differ from the
+running service until the service restarts. On Windows, run these commands
+in PowerShell.
+
+```powershell
+& "$env:LOCALAPPDATA\Viffr\bin\viffr.exe" --version
+& "$env:LOCALAPPDATA\Viffr\bin\viffr.exe" status
+```
+
+If Desktop stays on the connection screen, open http://localhost:5173 on
+the same computer. If your dashboard opens, check **Local service settings**
+in Desktop for the same port. Close and reopen just the Desktop window.
+Leave the registered service, release folders and workspace data in place.
+
 Linux ships as a `.deb` because the system package manager installs Chromium's
 sandbox helper as root and adds an AppArmor profile that allows user namespaces.
 Ubuntu 24.04 restricts unprivileged user namespaces, so a user-extracted

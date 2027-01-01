@@ -25,3 +25,10 @@
 @media(max-width:600px){.settings-layout{grid-template-columns:minmax(0,1fr);gap:16px}.settings-layout nav{flex-flow:row wrap;border-right:0;border-bottom:1px solid #b39cff22;padding:0 0 10px}.settings-layout nav button{padding:8px 10px;border:1px solid #b39cff26;border-radius:8px}}
 .settings-dialog .tailscale-settings .settings-tool>label{justify-content:flex-start;gap:10px;margin:8px 0 14px}.settings-dialog .tailscale-settings .settings-tool>label input{margin:0}
 .apps-settings-back+.tailscale-settings{margin-top:14px}
+.about-settings .version-difference{color:#ffcf85}
+.about-settings button{margin:10px 10px 0 0}
+.about-settings [role=status]{font-size:13px;color:#8debd5}
+.version-list{user-select:text;font-size:14px;margin:12px 0 24px}
+.version-list>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding:12px 0;border-bottom:1px solid #b39cff26}
+.version-list dt{color:#c3cfdd}
+.version-list dd{margin:0;overflow-wrap:anywhere;font-family:ui-monospace,monospace;color:#91e5d3}

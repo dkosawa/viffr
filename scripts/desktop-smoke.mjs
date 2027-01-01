@@ -30,6 +30,8 @@ for (const executable of candidates) {
     const temp = mkdtempSync(join(tmpdir(), 'viffr-desktop-'));
     try {
       const { node, directory } = await extractService(resources, version, temp);
+      const launcher = execFileSync(node, [join(directory, 'viffr.mjs'), '--version'], { encoding: 'utf8', timeout: 30000 });
+      if (launcher.trim() !== `Viffr launcher ${version}`) throw new Error('Launcher and bundled service versions differ.');
       const help = execFileSync(node, [join(directory, 'viffr.mjs'), 'help'], { encoding: 'utf8', timeout: 30000 });
       if (!help.includes('Viffr service commands')) throw new Error('Bundled service CLI failed.');
       console.log(`Verified bundled Viffr service ${version}`);

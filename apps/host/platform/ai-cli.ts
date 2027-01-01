@@ -90,22 +90,30 @@ function curlInstall(resolve: (name: string) => string | undefined): { command?:
   return {};
 }
 
-const working = new Map<string, string>(), broken = new Map<string, { stamp: string; reason: string; at: number }>();
+const working = new Map<string, { stamp: string; version?: string }>(), broken = new Map<string, { stamp: string; reason: string; at: number }>();
 const stamp = (path: string) => { try { const file = statSync(path); return `${file.ino}:${file.size}:${file.mtimeMs}`; } catch { return ''; } };
 /** Why this program recently failed to run. Forgotten once it is replaced, or after a minute, as what it depends on may have been fixed. */
 export function brokenProgram(path: string): string | undefined {
   const known = broken.get(path);
   return known && known.stamp === stamp(path) && Date.now() - known.at < 60_000 ? known.reason : undefined;
 }
+// Reuse the normal launch check. Opening About must never launch a program.
+export function checkedVersion(path: string) {
+  const known = working.get(path);
+  return known?.version && known.stamp === stamp(path) ? known.version : undefined;
+}
 /** Runs `--version` once per installed copy. Undefined means it runs; a slow start counts as running, since a busy computer isn't a broken program. */
 export async function checkProgram(path: string, timeoutMs = 5000): Promise<string | undefined> {
   const current = stamp(path);
-  if (current && working.get(path) === current) return undefined;
+  if (current && working.get(path)?.stamp === current) return undefined;
+  let version: string | undefined;
   const reason = await new Promise<string | undefined>(done => {
-    execFile(path, ['--version'], { cwd: homedir(), timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 }, (error, _out, stderr) =>
-      done(!error || error.killed ? undefined : (stderr.trim() || error.message).split('\n').at(-1)!.slice(0, 200))).stdin?.end();
+    execFile(path, ['--version'], { cwd: homedir(), timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
+      if (!error) version = (stdout || stderr).trim().split('\n')[0]?.match(/\b[vV]?(\d+\.\d+\.\d+(?:[-+][\w.-]{1,48})?)\b/)?.[1];
+      done(!error || error.killed ? undefined : (stderr.trim() || error.message).split('\n').at(-1)!.slice(0, 200));
+    }).stdin?.end();
   });
   if (reason) { working.delete(path); broken.set(path, { stamp: current, reason, at: Date.now() }); }
-  else { broken.delete(path); working.set(path, current); }
+  else { broken.delete(path); working.set(path, { stamp: current, version }); }
   return reason;
 }

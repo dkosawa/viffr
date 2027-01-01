@@ -39,5 +39,6 @@ test('the probe talks to IPv4 loopback and reports unreachable services', async 
   assert.match(requests[0]!, /^GET \/api\/host HTTP\/1\.1\r\n/);
   assert.match(requests[0]!, /x-workspace-client: 1/);
   await new Promise<void>(resolve => server.close(() => resolve()));
-  await assert.rejects(check(port), /Cannot reach Viffr/);
+  // Desktop only provisions on a real refusal, including on Windows.
+  await assert.rejects(check(port), { code: 'ECONNREFUSED', message: /Cannot reach Viffr/ });
 });

@@ -49,3 +49,11 @@ export interface RuntimeEvent {
   type: "output" | "exit";
   data: string;
 }
+
+/** Product versions are independent of the host API and file format versions. */
+export interface ServiceVersions {
+  service?: string; launcher?: string; source?: string; build?: string; distribution?: 'full' | 'headless';
+  platform: string; arch: string; node: string;
+  runtime: 'Rust' | 'node-pty'; runtimeVersion?: string; runtimeBuild?: string;
+  whisper?: string; model?: string;
+}
