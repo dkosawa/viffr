@@ -16,7 +16,9 @@ Work across machines from the desktop app, a browser or your phone.
 
 </div>
 
-![A Viffr workspace with two terminals beside a Git graph](docs/images/workspace.webp)
+![Viffr dashboard with Moon Hop on this computer, Stock Scout on Linux Lab and Family Letters waiting for input on Studio Mac](docs/images/dashboard.webp)
+
+*Three projects on three computers. Codex is adding a jump to Moon Hop, Claude Code is checking Stock Scout’s numbers, and Family Letters needs help with three dates.*
 
 ## Download Viffr
 
@@ -88,6 +90,10 @@ Start Claude Code on a laptop, run tests on a Linux server and check both
 from your phone. Each workspace stays on the computer you chose for it.
 The dashboard shows which agents are working and which need your input.
 
+![Space Station workspace with Codex chat, an orbital plot, ground station status and a signal monitor](docs/images/workspace.webp)
+
+*Inside the Space Station demo, Codex finds the next relay window while three terminals track the simulated flight.*
+
 - **Your work keeps running.** Close the browser, switch devices or restart the
   Viffr server. Your terminals carry on.
 - **Works with the agents you already use.** Codex, Claude Code, Antigravity and
@@ -114,13 +120,13 @@ The dashboard shows which agents are working and which need your input.
 | **Debates** | Have agents [argue a question](docs/debates.md) in rounds and record the verdict. |
 | **Other machines** | Add [remote computers over SSH or Tailscale](docs/remote-machines.md) to the same dashboard. |
 
-<table>
-<tr>
-<td width="62%"><img src="docs/images/dashboard.webp" alt="Dashboard with three workspaces and their terminals"></td>
-<td width="19%"><img src="docs/images/phone-dashboard.webp" alt="The dashboard on a phone"></td>
-<td width="19%"><img src="docs/images/phone-terminal.webp" alt="A terminal on a phone, with Dictate, Enter, Esc and Files buttons"></td>
-</tr>
-</table>
+## From a question to a saved report
+
+In this Stock Scout example, two fictional companies report very different
+cash flows. Ask Codex to back out a customer advance, then save the comparison,
+source notes and data in a Viff. Open it beside the terminal to check the numbers.
+
+![Stock Scout with Codex chat and a cash flow chart beside the Watchlist Viff, including source files and the adjusted comparison](docs/images/stock-scout.webp)
 
 ## Let your agents use Viffr
 
@@ -128,19 +134,33 @@ Viffr includes an [MCP](https://modelcontextprotocol.io/) server for working wit
 Open **Dashboard settings → MCP**, choose how much access to give, and copy the
 configuration into your AI client. Try these prompts.
 
-> Start Claude Code and Codex side by side in the Trail Finder workspace.
+> Start Claude Code and Codex side by side in the Stock Scout workspace.
 >
 > Read what the API tests terminal says and add the cause to my notes.
 >
 > Ask Codex to debate you on whether we should replace SQLite. Save the verdict in a viff.
 
+<details>
+<summary>View the MCP settings and available tools</summary>
+
 <img src="docs/images/mcp-settings.webp" alt="MCP settings listing the available tools" width="640">
+
+</details>
 
 Access is **full** by default, which includes typing into any terminal. Pick
 **Read only**, or limit the connection to one workspace, for an agent you don't
 want in control. See the [MCP guide](docs/mcp.md).
 
 ## Use it from your phone
+
+Open Stock Scout from the dashboard, pick up the same Codex conversation
+and read the saved Viff without moving the project off its Linux host.
+
+<p align="center">
+<a href="docs/images/phone-dashboard.webp"><img src="docs/images/phone-dashboard.webp" width="32%" alt="Stock Scout on Linux Lab with active Claude Code and Codex sessions"></a>
+<a href="docs/images/phone-terminal.webp"><img src="docs/images/phone-terminal.webp" width="32%" alt="Codex chat on a phone showing the follow-up question about the customer advance"></a>
+<a href="docs/images/phone-viff.webp"><img src="docs/images/phone-viff.webp" width="32%" alt="Watchlist report on a phone with the cash flow table and two attached files"></a>
+</p>
 
 Viffr only listens on your own computer. To reach it from elsewhere, connect it
 to [Tailscale](https://tailscale.com/), a private network between your devices.
