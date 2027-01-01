@@ -96,8 +96,11 @@ background and start it automatically, see [service setup](docs/service-modes.md
 
 ### Install a release
 
-When a preview is available on
-[GitHub Releases](https://github.com/dkosawa/viffr/releases), its archive includes
+Download [Viffr Desktop](docs/desktop.md) from
+[GitHub Releases](https://github.com/dkosawa/viffr/releases) and open the app.
+It includes the web dashboard and sets up the background service on first launch.
+
+For a browser-only setup, the standalone service archive includes
 Node, so there is nothing to compile. Verify the checksum, extract the archive
 somewhere permanent, then run this inside it:
 

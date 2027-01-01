@@ -13,16 +13,21 @@ the web UI) and a `viffr-service` archive with no frontend. A successful workflo
 across five native targets. Service-only archives are detected by the
 installer and start an API-only gateway; see [headless setup](remote-machines.md).
 
-Separate jobs build the Electron desktop installers: Linux `.deb` (x64, ARM64),
+The same jobs bundle the full release into Electron desktop installers for Linux `.deb` (x64, ARM64),
 macOS `.dmg` (Intel, Apple Silicon) and Windows `.exe` (x64). Each runs the
-built app's `--describe` check and publishes a `.sha256`. See
+built app's `--describe` check, verifies the bundled service CLI and publishes a `.sha256`. See
 [the desktop client](desktop.md).
 
 Each version needs its own successful workflow; older published versions do
 not validate the new Rust runtime.
 Find published versions on [GitHub Releases](https://github.com/dkosawa/viffr/releases).
 
-## Install a download
+## Choose a download
+
+For the recommended all-in-one setup, go to [Desktop installers](#desktop-installers).
+Use the steps below for a standalone service.
+
+## Install a standalone archive
 
 Use Linux Ubuntu 24.04 or a compatible glibc distribution, or macOS 15+. Alpine
 is not a target for these archives. For Windows x64 ZIP installation, use the
@@ -35,11 +40,9 @@ installer does not disable system security controls.
 2. Extract with `tar -xzf <archive>` into a permanent directory, for example
    `~/.local/share/viffr/releases/`. Keep releases **outside workspace data**.
 3. Move the extracted directory to its permanent location **before** installing.
-   Run `./install.sh` without sudo. On macOS you can double-click
-   **Install Viffr.command** instead. Node, the built UI and runtime
+   Run `./install.sh` without sudo. Node, the built UI and runtime
    dependencies are included. Git and AI CLIs are separate installations.
-4. For the full distribution, install the desktop app from the matching
-   installer (see below) or open **http://localhost:5173** in a browser. For a service-only installation, add the machine
+4. For the full distribution, open **http://localhost:5173** in a browser. For a service-only installation, add the machine
    from another Viffr dashboard. Closing the desktop leaves terminals running.
 
 The installer creates a private data directory at `~/.local/share/viffr/data`
@@ -84,9 +87,9 @@ Editor drafts and appearance preferences remain browser-local. See
 
 ## Desktop installers
 
-Full `viffr-VERSION-PLATFORM-ARCH` downloads contain the local service and web
-UI; `viffr-service-...` downloads contain no web UI. Neither contains the
-desktop app. Install it separately:
+**Recommended:** Download just Viffr Desktop. It includes the full local service
+and dashboard. For browser-only use, the separate `viffr-VERSION-PLATFORM-ARCH`
+archive includes the same web UI. Headless `viffr-service-...` archives omit it.
 
 - **Linux:** `sudo apt install ./viffr-desktop-VERSION-linux-ARCH.deb`. apt
   installs Chromium's sandbox helper and an AppArmor profile; the app lives in
@@ -94,15 +97,13 @@ desktop app. Install it separately:
 - **macOS:** open the `.dmg` and drag the app to Applications. It is ad-hoc
   signed, **not Developer ID signed or notarized**; approve it once with
   Control-click > Open. Nothing disables Gatekeeper.
-- **Windows:** run the `.exe` desktop installer (per user). Install the separate
-  Windows service ZIP using the [Windows guide](windows-hosting.md), or connect
-  to another host.
+- **Windows:** run the per-user `.exe` installer. See the
+  [Windows guide](windows-hosting.md) for preview limitations.
 
-Verify each installer with its `.sha256` file first. The desktop opens the
-local service on port 5173, or the port you select on first launch. Closing the
-app never stops its service. If the service is stopped manually, start it with
-`viffr start` and choose Retry in the app. Installing or removing the desktop
-never changes the service, its configuration or data. Electron's license and
+Verify the checksum before installing. Launch Desktop to finish automatic
+service setup on port 5173. For an existing service on a different port,
+choose Local service settings. Closing or removing Desktop leaves the service
+and its workspaces in place. Electron's license and
 Chromium's notices ship inside the app (`LICENSE.electron.txt`,
 `LICENSES.chromium.html`).
 

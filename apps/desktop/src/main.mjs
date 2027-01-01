@@ -1,10 +1,10 @@
-// Viffr desktop shell. It shows the web UI of an independently managed Viffr service and
-// never installs, starts, stops or upgrades that service or its terminals.
-import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, session, shell } from 'electron';
+// Installed builds can provision the independent service on first use.
+import { existsSync } from 'node:fs';
+import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, session, shell, systemPreferences } from 'electron';
 import { dirname, join, normalize, relative, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { bundledPage, canNavigate, isBundled, isExternal, isService, serviceUrl, validatePort } from './policy.mjs';
-import { check } from './probe.mjs';
+import { bundledPage, canNavigate, isBundled, isExternal, isService, microphoneRequest, serviceUrl, validatePort } from './policy.mjs';
+import { connectLocal } from './probe.mjs';
 
 // Package verification must work without a display or a running service.
 if (process.argv.includes('--describe')) {
@@ -40,6 +40,31 @@ function confirmUnsavedClose(event) {
     detail: 'Close the desktop anyway? Your terminal sessions will keep running.',
   });
   if (choice === 0) event.preventDefault();
+}
+
+const setupModule = join(process.resourcesPath, 'desktop-service.mjs');
+const startLocal = app.isPackaged && existsSync(setupModule) ? async port => {
+  const { ensureService } = await import(pathToFileURL(setupModule).href);
+  await ensureService(process.resourcesPath, app.getVersion(), port);
+} : undefined;
+
+let microphonePort;
+async function allowMicrophone(contents, details) {
+  const port = selectedPort;
+  const trusted = () => contents === window?.webContents && !contents.isDestroyed() &&
+    port === selectedPort && isService(contents.getURL(), port);
+  if (!trusted() || !microphoneRequest(details, port)) return false;
+  if (microphonePort === port) return true;
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question', message: 'Allow Viffr to use your microphone?',
+    detail: 'Allow voice input in this dashboard until you quit Viffr.',
+    buttons: ['Allow', 'Cancel'], defaultId: 1, cancelId: 1,
+  });
+  if (response !== 0 || !trusted()) return false;
+  if (systemPreferences.askForMediaAccess && !await systemPreferences.askForMediaAccess('microphone')) return false;
+  if (!trusted()) return false;
+  microphonePort = port;
+  return true;
 }
 
 function createWindow() {
@@ -84,16 +109,28 @@ else {
   });
   app.whenReady().then(() => {
     protocol.handle('viffr', bundledAsset);
-    session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
-      callback(permitted.has(permission) && isService(details.requestingUrl ?? contents.getURL(), selectedPort)));
-    session.defaultSession.setPermissionCheckHandler((_, permission, origin) => permitted.has(permission) && isService(origin, selectedPort));
+    session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+      if (permission === 'media') {
+        void allowMicrophone(contents, details).then(callback, () => callback(false));
+      } else callback(permitted.has(permission) && isService(details.requestingUrl ?? contents.getURL(), selectedPort));
+    });
+    session.defaultSession.setPermissionCheckHandler((contents, permission, origin, details) => {
+      if (!isService(origin, selectedPort)) return false;
+      if (permission !== 'media') return permitted.has(permission);
+      return contents === window?.webContents && microphonePort === selectedPort && !details.embeddingOrigin &&
+        details.mediaType === 'audio' && isService(details.securityOrigin ?? origin, selectedPort);
+    });
+    let connecting = false;
     ipcMain.handle('viffr:connect', async (event, port) => {
+      if (connecting) return { error: 'Viffr is already starting.' };
+      connecting = true;
       try {
-        if (event.sender !== window?.webContents || !isBundled(event.senderFrame?.url)) throw new Error('Only the connection screen can select a service.');
-        await check(validatePort(port));
+        if (event.sender !== window?.webContents || event.senderFrame !== event.sender.mainFrame || !isBundled(event.senderFrame?.url)) throw new Error('Only the connection screen can select a service.');
+        await connectLocal(validatePort(port), startLocal);
         selectedPort = port;
         return { url: serviceUrl(port) };
       } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }
+      finally { connecting = false; }
     });
     Menu.setApplicationMenu(applicationMenu());
     createWindow();

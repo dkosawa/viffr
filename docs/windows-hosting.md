@@ -12,7 +12,11 @@ so a separate Visual C++ redistributable is not required for the keeper or launc
 
 ## Install and run
 
-Use Windows 11 x64 and an ordinary user account. Download the Windows preview
+Use Windows 11 x64 and an ordinary user account. For the simplest setup, run
+the Viffr Desktop `.exe` and open Viffr from the Start menu. It includes and
+starts the local service automatically.
+
+For a standalone service, download the Windows preview
 ZIP from a matching [GitHub release](https://github.com/dkosawa/viffr/releases), or from a successful **Checks**
 workflow on `main` (artifact `viffr-windows-preview`; needs a GitHub sign-in). Move the
 extracted directory to a permanent location outside workspace data before

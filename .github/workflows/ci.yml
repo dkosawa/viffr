@@ -79,17 +79,6 @@ jobs:
           path: dist/viffr-0.1.0-alpha.0-win32-x64.zip
           if-no-files-found: error
           retention-days: 7
-  desktop:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - run: npm run desktop:install
       - name: Build the unpacked Electron desktop
         if: runner.os != 'Windows'
@@ -98,11 +87,11 @@ jobs:
         if: runner.os == 'Windows'
         run: node scripts/desktop.mjs package 0.1.0-alpha.0
       - name: Describe the built desktop (no display or service required)
-        shell: bash
+        if: runner.os != 'Windows'
         run: node scripts/desktop-smoke.mjs
       - name: Install and verify the Windows desktop
         if: runner.os == 'Windows'
-        timeout-minutes: 3
+        timeout-minutes: 6
         shell: pwsh
         run: |
           $installer = Get-Item 'apps/desktop/dist/viffr-desktop-0.1.0-alpha.0-win-x64.exe'
@@ -110,7 +99,7 @@ jobs:
           $installed = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$destination") -Wait -PassThru
           if ($installed.ExitCode -ne 0) { throw "Installer failed: $($installed.ExitCode)" }
           try {
-            node scripts/desktop-smoke.mjs (Join-Path $destination 'viffr-desktop.exe')
+            node scripts/desktop-smoke.mjs --bundle 0.1.0-alpha.0 (Join-Path $destination 'viffr-desktop.exe')
             if ($LASTEXITCODE -ne 0) { throw 'Installed desktop smoke test failed' }
           } finally {
             $uninstaller = Get-Item (Join-Path $destination 'Uninstall viffr-desktop.exe')

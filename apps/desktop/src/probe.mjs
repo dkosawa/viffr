@@ -31,7 +31,7 @@ export function check(port) {
     };
     const examine = () => { try { verifyHeaders(received); finish(); } catch (error) { finish(error); } };
     socket.setTimeout(2000, () => finish(new Error('Cannot reach Viffr. Start the installed service or your SSH tunnel, then retry.')));
-    socket.once('error', () => finish(new Error('Cannot reach Viffr. Start the installed service or your SSH tunnel, then retry.')));
+    socket.once('error', error => finish(Object.assign(new Error('Cannot reach Viffr. Start the installed service or your SSH tunnel, then retry.'), { code: error.code })));
     socket.once('connect', () => {
       socket.setTimeout(3000, () => finish(new Error('The Viffr web service did not answer in time.')));
       socket.write(`GET /api/host HTTP/1.1\r\nHost: localhost:${port}\r\nx-workspace-client: 1\r\nConnection: close\r\n\r\n`);
@@ -43,4 +43,20 @@ export function check(port) {
     });
     socket.once('end', examine);
   });
+}
+
+// A timeout, unrelated HTTP server or broken handshake must never trigger installation.
+export async function connectLocal(port, start, probe = check) {
+  try { await probe(port); return; }
+  catch (error) { if (!start || error.code !== 'ECONNREFUSED') throw error; }
+  await start(port);
+  const deadline = Date.now() + 30000;
+  for (;;) {
+    try { await probe(port); return; }
+    catch (error) {
+      if (error.code !== 'ECONNREFUSED') throw error;
+      if (Date.now() >= deadline) throw new Error('Viffr is still starting. Retry or check the service logs.');
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+  }
 }

@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } 
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { archiveTool, validateDesktopRelease } from '../apps/host/platform/desktop.ts';
 import { branding } from '../packages/branding/index.ts';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const desktop = join(root, 'apps/desktop');
@@ -34,7 +35,7 @@ function doctor() {
   const locked = existsSync(join(desktop, 'package-lock.json'));
   console.log(`${locked ? 'OK' : 'MISSING'} apps/desktop/package-lock.json`);
   console.log(`${existsSync(electronDist) ? 'OK' : 'MISSING'} Electron${existsSync(electronDist) ? '' : ': run npm run desktop:install'}`);
-  console.log('The Viffr service must already be installed/running. This shell never owns terminal processes.');
+  console.log('Development uses a running service. Installers include the full native release.');
   if (!locked || !existsSync(electronDist)) process.exitCode = 1;
 }
 /**
@@ -61,7 +62,17 @@ async function build(installers) {
   if (!/^\d+\.\d+\.\d+(-alpha\.\d+)?$/.test(version)) throw new Error('Use a version such as 0.1.0-alpha.1.');
   const { build: electronBuild } = createRequire(manifestFile)('electron-builder');
   const { builderConfig } = await import(pathToFileURL(join(desktop, 'builder.config.mjs')).href);
-  const config = builderConfig({ productName: branding.productName, version });
+  const bundleService = installers || !!process.argv[3];
+  if (bundleService) {
+    const release = join(root, 'dist', `viffr-${version}-${process.platform}-${process.arch}`);
+    if (!existsSync(release)) throw new Error(`Build the full release first with node scripts/package-release.mjs ${version}`);
+    validateDesktopRelease(release, version);
+    const { build: bundle } = await import('esbuild');
+    await bundle({ entryPoints: [join(root, 'apps/host/platform/desktop.ts')], platform: 'node', format: 'esm',
+      bundle: true, outfile: join(desktop, 'build/desktop-service.mjs') });
+    run(archiveTool(), ['-czf', join(desktop, 'build/service.tar.gz'), '-C', release, '.']);
+  }
+  const config = builderConfig({ productName: branding.productName, version, bundleService });
   // Unpacked builds skip installer tools so they work on any development machine.
   const files = await electronBuild({ projectDir: desktop, config, ...(installers ? {} : { dir: true }) });
   for (const file of files) console.log(file);

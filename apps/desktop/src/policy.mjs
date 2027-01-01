@@ -39,3 +39,8 @@ export function isExternal(url, selected) {
   const parsed = parse(url);
   return (parsed?.protocol === 'http:' || parsed?.protocol === 'https:') && !isService(url, selected);
 }
+
+export function microphoneRequest(details, port) {
+  return details.isMainFrame === true && isService(details.requestingUrl, port) &&
+    details.mediaTypes?.length === 1 && details.mediaTypes[0] === 'audio';
+}

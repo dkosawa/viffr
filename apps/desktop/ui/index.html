@@ -4,9 +4,9 @@
 <body><main>
   <div class="brand"><img src="brand.png" width="80" height="80" alt=""><div><h1 id="name">Viffr</h1><p id="tagline">A place to vibe and riff in an organized way.</p></div></div>
   <section><span class="eyebrow">YOUR DASHBOARD</span><h2>Opening Viffr…</h2>
-    <p>Your dashboard connects to this computer. Add remote machines from Machines on the dashboard.</p>
+    <p>Desktop connects to this computer. On first launch the installer sets up the local Viffr service and enables it at sign-in.</p>
     <form id="connection"><button id="connect" type="submit">Retry</button><details id="advanced"><summary>Local service settings</summary><label for="port">Local Viffr port</label><input id="port" name="port" type="number" min="1024" max="65535" step="1" value="5173" required></details></form>
     <p id="status" role="status" aria-live="polite">Connecting to the local service…</p>
-    <details><summary>Local service not running?</summary><p>On this computer, run:</p><code>~/.local/bin/viffr start</code><p>Then retry. Remote connections are managed from your dashboard.</p></details>
+    <details><summary>Already have Viffr?</summary><p>Desktop reuses your running service. For a custom port, enter its web port above and retry. Start development hosts and SSH tunnels separately.</p></details>
   </section><footer>Closing the desktop leaves your terminals and AI sessions running.</footer>
 </main></body></html>

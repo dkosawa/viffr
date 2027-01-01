@@ -1,10 +1,14 @@
 Viffr preview: a place to vibe and riff in an organized way.
 
-The desktop app now uses Electron for responsive terminals and ships as
-separate installers: Linux `.deb`, macOS `.dmg` (ad-hoc signed, not notarized)
-and Windows `.exe` (client only; connect through an SSH tunnel). Full
-Linux/macOS archives install the independent local service and web UI.
-Headless service-only downloads remain separate.
+**Recommended — Viffr Desktop**. Install the Linux `.deb`, macOS `.dmg` or
+Windows x64 `.exe` and open Viffr. The full local service is included.
+First launch sets it up for your user and starts it automatically, or connects
+to your existing service. You can use the desktop window and your browser
+with the same workspaces. Desktop asks before using the microphone for voice
+input. Upgrading Desktop leaves the existing service version in place.
+
+**Advanced — Viffr Service**. Use the standalone full archive for a browser
+dashboard or the headless archive for a remote machine.
 
 Includes workspace dashboards, persistent terminal keepers, Monaco editors and
 diffs, file browsing, Git history tools, rich searchable Notes and Notes MCP tools.
@@ -15,7 +19,7 @@ Separate `viffr-service` archives omit the frontend for headless Linux servers;
 install one there, then connect from your local dashboard over SSH. Both hosts
 need the updated machine-connection protocol. See `docs/remote-machines.md`.
 
-Download the full `viffr` or headless `viffr-service` archive for your host:
+For a standalone installation, download the full `viffr` or headless `viffr-service` archive for your host:
 
 | Host | Filename suffix |
 | --- | --- |
@@ -23,15 +27,15 @@ Download the full `viffr` or headless `viffr-service` archive for your host:
 | Linux ARM64, Ubuntu 24.04 or compatible glibc system | `linux-arm64.tar.gz` |
 | macOS 15+, Intel (experimental) | `darwin-x64.tar.gz` |
 | macOS 15+, Apple Silicon (experimental) | `darwin-arm64.tar.gz` |
+| Windows 11 x64 (preview) | `win32-x64.zip` |
 
 Node 24 and the independent Rust terminal runtime are included; new terminals
 no longer require the native Node `pty.node` module. Existing Node terminal
 keepers stay alive through application updates. Runtime builds are installed
 separately and affect new terminals only. No clone or npm install
 is required. Verify the adjacent SHA-256 checksum, extract to a permanent folder
-outside workspace data, then run `./install.sh` inside it. On macOS you can also
-double-click **Install Viffr.command**. Open **Viffr** from the Linux application
-menu or `~/Applications/Viffr VERSION.app` on macOS. Browser access remains at
+outside workspace data, then run `./install.sh` inside it on Linux or
+macOS, or `.\install.ps1` from PowerShell on Windows. Browser access remains at
 http://localhost:5173. Add a service-only installation from another dashboard.
 Installation is per user; do not use sudo. See the included
 `docs/releases.md` for service setup, development mode, upgrades and recovery.

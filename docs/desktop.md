@@ -1,11 +1,11 @@
-# Electron desktop client
+# Viffr Desktop
 
-The desktop client is an Electron application in `apps/desktop`. It loads the
-existing Viffr web UI from the independently managed service. Its connection
-page is bundled locally, so a service that's offline shows an actionable Retry
-message instead of trying to launch another host. The service continues to own
-workspace data, APIs and terminal keepers. The shell has no commands to start,
-stop, kill, install or upgrade the service or its processes.
+Download one Desktop installer for your computer. It includes the Electron
+window and the complete Viffr service with the web dashboard, Node, the Rust
+runtime and local voice transcription. Open Viffr as your regular user to
+finish setup. Closing the window leaves your service and terminals running.
+You can also open http://localhost:5173 in a browser. Phone access requires
+[private remote access setup](releases.md).
 
 Viffr moved from Tauri to Electron on 2026-10-20. On Linux, WebKitGTK presented
 every WebGL terminal frame on the main thread that handles input (~17 ms per
@@ -25,20 +25,18 @@ electron-builder:
 | macOS Intel/Apple silicon | `viffr-desktop-VERSION-mac-ARCH.dmg` | Ad-hoc signed; not notarized |
 | Windows x64 | `viffr-desktop-VERSION-win-x64.exe` | Per-user NSIS installer |
 
-Installers contain only the desktop client. It needs a full Viffr service (with
-the web UI) on this computer, from the full release archive (see
-[releases](releases.md)) or a development checkout. Otherwise it needs an SSH
-tunnel that forwards a local port to such a service. Windows can use the native
-[Windows hosting preview](windows-hosting.md) on the same computer.
+On first launch Desktop checks for a running dashboard. If the default
+connection is refused and no installation exists, it extracts the full
+release using the system tar utility and runs the same per-user setup as the
+standalone archive. The service starts immediately and at future sign-ins.
+The release stays in the `releases` directory beside Viffr's data directory.
+Keep that copy in place. Removing Desktop leaves the service installed.
 
-The **Checks** workflow uploads a `viffr-desktop-windows-preview` artifact with
-the Windows `.exe` installer and its SHA-256 checksum after installing and
-checking it on a native Windows runner. Download and extract the artifact, run
-the installer as your normal user, then open **viffr** from the Start menu.
-It connects to your existing local service on port 5173. Keep the host ZIP's
-extracted folder in place; the desktop installer adds the app window and shortcuts.
-Closing the desktop leaves the host and terminals running. Browser-local drafts
-and preferences belong to the original browser; save edits there before switching.
+Desktop can start a stopped, registered release. It leaves existing services
+and workspace data in place, including when updating Desktop. For a custom
+port, use **Local service settings**. Development services and tunnels must be
+started separately. A headless host needs a separate dashboard. See
+[service upgrades and recovery](releases.md).
 
 Linux ships as a `.deb` because the system package manager installs Chromium's
 sandbox helper as root and adds an AppArmor profile that allows user namespaces.
@@ -60,7 +58,10 @@ npm run desktop:install   # npm ci in apps/desktop, then fetch Electron
 npm run desktop:doctor
 npm run desktop:dev       # open the shell against the running service
 npm run desktop:build     # unpacked app in apps/desktop/dist
-npm run desktop:package   # installer for this platform
+# After building the web app and native runtime, use the same preview version for both
+node scripts/package-release.mjs 0.1.0-alpha.2
+npm run desktop:package -- 0.1.0-alpha.2
+node scripts/desktop-smoke.mjs --bundle 0.1.0-alpha.2
 ```
 
 npm does not run dependency install scripts. `desktop:install` runs Electron's
@@ -89,7 +90,7 @@ Restart only the desktop to load shell changes. Host and runtime changes keep
 their existing explicit upgrade rules. In development (unpackaged) builds, F12
 or Ctrl+Shift+I opens developer tools.
 
-The shell never starts or restarts the service. It opens the local service on
+Development builds without a bundled release require a running service. It opens the local service on
 port **5173**, or a previously saved local port. If that service is offline,
 the bundled page offers Retry and advanced local port settings. Use the web
 port, not private API port 4317. Manage remote machines from **Machines** in the
@@ -115,9 +116,9 @@ host/origin/CORS checks are relaxed.
 Pages run with context isolation, Chromium's sandbox and no Node integration.
 The window navigates only to bundled assets or the selected
 `http://localhost:PORT` origin. Other `http`/`https` links open in the system
-browser, and all other new windows and webviews are denied. Only the selected
-service may use the clipboard and fullscreen permissions; every other
-permission is denied. Spellchecking is off, so typed text is never sent to a
+browser, and all other new windows and webviews are denied. Only the selected service may use the clipboard and fullscreen.
+Microphone access requires explicit permission for the current app session
+and an audio-only request from the main dashboard. Camera access is denied. Spellchecking is off, so typed text is never sent to a
 dictionary service.
 
 On close or quit, Electron runs the web application's existing `beforeunload`
@@ -127,7 +128,7 @@ terminals keep running. A second launch focuses the existing window.
 
 The `--describe` launch argument prints
 `{"application":"viffr-desktop","protocol":1}` and exits without a display or
-service. CI runs it on every built app (`scripts/desktop-smoke.mjs`).
+service. CI runs it on every built app (`scripts/desktop-smoke.mjs`). Release checks also extract the bundled service to a temporary directory and run its CLI.
 
 ## Native acceptance
 
@@ -143,6 +144,6 @@ platform, still verify:
 - Closing and relaunching the desktop while a terminal command keeps running.
 
 Remaining distribution work: Developer ID signing and notarization, Windows
-code signing, automatic updates, and installers that also set up the service.
+code signing, and automatic updates.
 Updates must preserve the independently managed service and old keeper
 binaries; a desktop updater alone cannot safely upgrade all Viffr components.

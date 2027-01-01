@@ -1,9 +1,14 @@
 // Run the built desktop's --describe handshake. Needs no display, service or installation.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 const dist = 'apps/desktop/dist';
-const candidates = (process.argv[2] ? [resolve(process.argv[2])] : readdirSync(dist).flatMap(dir => [
+const version = process.argv[2] === '--bundle' ? process.argv[3] : undefined;
+const installed = process.argv[version ? 4 : 2];
+const candidates = (installed ? [resolve(installed)] : readdirSync(dist).flatMap(dir => [
   join(dist, dir, 'viffr-desktop'), join(dist, dir, 'viffr-desktop.exe'),
   ...(existsSync(join(dist, dir)) && dir.startsWith('mac') ? readdirSync(join(dist, dir)).filter(app => app.endsWith('.app')).map(app => join(dist, dir, app, 'Contents/MacOS', app.slice(0, -4))) : []),
 ])).filter(existsSync);
@@ -14,4 +19,15 @@ for (const executable of candidates) {
   const output = execFileSync(executable, args, { encoding: 'utf8', timeout: 30000 }).trim();
   if (output !== '{"application":"viffr-desktop","protocol":1}') throw new Error(`${executable} returned ${output}`);
   console.log(`${executable}: ${output}`);
+  if (version) {
+    const resources = join(dirname(executable), process.platform === 'darwin' ? '../Resources' : 'resources');
+    const { extractService } = await import(pathToFileURL(join(resources, 'desktop-service.mjs')).href);
+    const temp = mkdtempSync(join(tmpdir(), 'viffr-desktop-'));
+    try {
+      const { node, directory } = await extractService(resources, version, temp);
+      const help = execFileSync(node, [join(directory, 'viffr.mjs'), 'help'], { encoding: 'utf8', timeout: 30000 });
+      if (!help.includes('Viffr service commands')) throw new Error('Bundled service CLI failed.');
+      console.log(`Verified bundled Viffr service ${version}`);
+    } finally { rmSync(temp, { recursive: true, force: true }); }
+  }
 }

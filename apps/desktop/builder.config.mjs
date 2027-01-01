@@ -1,5 +1,5 @@
 // electron-builder configuration. Installers are built natively on each platform.
-export function builderConfig({ productName, version }) {
+export function builderConfig({ productName, version, bundleService }) {
   return {
     appId: 'org.viffr.desktop',
     productName,
@@ -9,7 +9,10 @@ export function builderConfig({ productName, version }) {
     files: ['package.json', 'src/**', 'ui/**'],
     // Window manager class matches the installed launcher so the taskbar groups windows.
     extraMetadata: { version, desktopName: 'viffr-desktop.desktop' },
-    extraResources: [{ from: '../../LICENSE', to: 'LICENSE' }],
+    extraResources: [{ from: '../../LICENSE', to: 'LICENSE' }, ...(bundleService ? [
+      { from: 'build/desktop-service.mjs', to: 'desktop-service.mjs' },
+      { from: 'build/service.tar.gz', to: 'service.tar.gz' },
+    ] : [])],
     // English UI only; other Chromium locales add ~40 MB.
     electronLanguages: ['en-US'],
     publish: null,
@@ -28,6 +31,7 @@ export function builderConfig({ productName, version }) {
       target: ['dmg'],
       icon: 'build/icon.png',
       category: 'public.app-category.developer-tools',
+      extendInfo: { NSMicrophoneUsageDescription: 'Viffr uses your microphone for voice input when you start dictation.' },
       minimumSystemVersion: '15.0',
       // Ad-hoc signature only: no Developer ID or notarization yet.
       identity: '-',

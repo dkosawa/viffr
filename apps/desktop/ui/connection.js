@@ -10,7 +10,7 @@ try { port.value = localStorage.getItem('viffr.desktop.local-port') || '5173'; }
 async function connectLocal() {
   if (!form.reportValidity() || button.disabled) return;
   button.disabled = true; port.disabled = true;
-  status.textContent = 'Connecting to Viffr…'; status.classList.remove('error');
+  status.textContent = 'Connecting to Viffr… First-time setup can take a minute.'; status.classList.remove('error');
   try {
     const url = await window.viffrDesktop.connect(Number(port.value));
     try { localStorage.setItem('viffr.desktop.local-port', port.value); } catch { /* Connection can proceed without remembering the port. */ }
