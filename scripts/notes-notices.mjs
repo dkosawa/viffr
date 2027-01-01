@@ -39,7 +39,7 @@ function visit(name, from, optional = false) {
     return { file, text };
   });
   const fallback = { '@xterm/headless@5.5.0': 'xterm-5.5.0.txt', '@xterm/addon-serialize@0.13.0': 'xterm-5.5.0.txt', 'remark-math@6.0.0': 'remark-math.txt', 'rehype-katex@7.0.1': 'remark-math.txt' }[`${pkg.name}@${pkg.version}`];
-  if (fallback && !texts.some(({ file }) => /^(licen[cs]e|copying)/i.test(file))) texts.push({ file: `LICENSE (upstream ${fallback === 'xterm-5.5.0.txt' ? 'xterm.js 5.5.0' : 'remark-math'})`, text: readFileSync(join(root, 'licenses', fallback), 'utf8') });
+  if (fallback && !texts.some(({ file }) => /^(licen[cs]e|copying)/i.test(file))) texts.push({ file: `LICENSE (upstream ${fallback === 'xterm-5.5.0.txt' ? 'xterm.js 5.5.0' : 'remark-math'})`, text: readFileSync(join(root, 'third-party', fallback), 'utf8') });
   if (!texts.some(({ file }) => /^(licen[cs]e|copying)/i.test(file))) throw new Error(`Review missing license text: ${name}`);
   packages.set(directory, { name: pkg.name, version: pkg.version, license: pkg.license, texts });
   const dependencies = { ...pkg.dependencies, ...pkg.peerDependencies, ...pkg.optionalDependencies };

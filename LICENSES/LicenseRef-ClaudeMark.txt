@@ -1,0 +1,5 @@
+The Claude mark belongs to Anthropic. Viffr uses it to identify the
+Claude Code integration. Viffr grants no license to this artwork.
+See https://www.anthropic.com/ and the asset provenance and changes in
+apps/web/public/third-party-notices.txt. Confirm permission with the
+rights holder before reusing the mark.

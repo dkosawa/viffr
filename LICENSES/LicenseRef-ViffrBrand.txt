@@ -1,0 +1,4 @@
+The Viffr application icon and its resized versions identify Viffr.
+The project's software license does not separately license the icon or
+grant trademark rights. No independent license for reuse of the artwork
+is asserted here. Keep this distinction when redistributing Viffr.

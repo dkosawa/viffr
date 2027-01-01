@@ -1,0 +1,15 @@
+Viffr
+Copyright 2026-2027 Viffr contributors
+
+Viffr's original software and documentation are licensed under the
+Apache License, Version 2.0. See LICENSE for terms and warranty limitations.
+Contributors retain the copyright in their contributions.
+
+Third-party components, fonts and artwork retain their respective terms.
+See the accompanying third-party notices and the license files distributed
+with each component. The terminal runtime includes a modified vt100 parser
+under the MIT license, copyright 2016 Jesse Luehrs.
+
+The software license grants no rights to use trade names or logos beyond
+the uses described in section 6. Integration names and marks identify their
+respective products. Their use does not imply sponsorship or endorsement.

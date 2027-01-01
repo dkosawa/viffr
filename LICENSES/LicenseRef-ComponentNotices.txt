@@ -1,0 +1,5 @@
+These files collect license texts and copyright notices from multiple
+upstream sources. Each included text retains the terms and attributions
+specified in the corresponding file. Preserve them when redistributing
+the relevant components. No single license is asserted for all the
+included materials.

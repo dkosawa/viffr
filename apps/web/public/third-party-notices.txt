@@ -77,3 +77,17 @@ shared dependencies, has its upstream license and notice texts retained at:
 Generate and review changes with npm run licenses:notes. These texts are
 included in the source repository and copied into the built web distribution.
 Retain them when distributing the MCP server as well.
+
+Bundled fonts
+=============
+
+See /licenses/fonts.txt for the KaTeX font credits, reserved names and
+SIL Open Font License 1.1, and the Microsoft Codicons attribution and
+Creative Commons Attribution 4.0 license link.
+
+Viffr
+=====
+
+The built dashboard includes /licenses/Viffr-LICENSE.txt and
+/licenses/Viffr-NOTICE.txt. The Viffr icon identifies the application.
+No independent license for reuse of the icon is asserted here.

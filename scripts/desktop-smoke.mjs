@@ -1,6 +1,6 @@
 // Run the built desktop's --describe handshake. Needs no display, service or installation.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -19,8 +19,13 @@ for (const executable of candidates) {
   const output = execFileSync(executable, args, { encoding: 'utf8', timeout: 30000 }).trim();
   if (output !== '{"application":"viffr-desktop","protocol":1}') throw new Error(`${executable} returned ${output}`);
   console.log(`${executable}: ${output}`);
+  const resources = join(dirname(executable), process.platform === 'darwin' ? '../Resources' : 'resources');
+  for (const name of ['LICENSE', 'NOTICE']) {
+    if (!readFileSync(join(resources, name)).equals(readFileSync(new URL(`../${name}`, import.meta.url)))) {
+      throw new Error(`Desktop ${name} differs from the source.`);
+    }
+  }
   if (version) {
-    const resources = join(dirname(executable), process.platform === 'darwin' ? '../Resources' : 'resources');
     const { extractService } = await import(pathToFileURL(join(resources, 'desktop-service.mjs')).href);
     const temp = mkdtempSync(join(tmpdir(), 'viffr-desktop-'));
     try {

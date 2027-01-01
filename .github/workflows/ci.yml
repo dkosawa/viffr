@@ -3,6 +3,12 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  licensing:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check file licenses and copyright information
+        run: pipx run --spec reuse==6.3.0 reuse lint
   # The main checks already exercise Linux x64, macOS ARM64 and Windows x64.
   whisper:
     strategy:

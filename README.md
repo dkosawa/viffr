@@ -221,8 +221,14 @@ To add an app, file viewer or repository tool, see the
 
 ## License
 
-[Apache-2.0](LICENSE). Dependencies keep their own licenses, listed in the
-[third-party notices](apps/web/public/third-party-notices.txt).
+Viffr’s original code and documentation use the [Apache License 2.0](LICENSE).
+See [NOTICE](NOTICE) for attribution and [REUSE.toml](REUSE.toml) for the
+license of each file. Keep the applicable notices with redistributed copies.
+
+Third-party software, fonts and logos retain their own terms. See the
+[third-party notices](apps/web/public/third-party-notices.txt),
+[font licenses](apps/web/public/licenses/fonts.txt) and
+[licensing guide](docs/legal.md) for details.
 
 Viffr is an independent project. It is not affiliated with or endorsed by OpenAI,
 Anthropic, Google, xAI or Tailscale, whose names and logos belong to them.

@@ -1,3 +1,8 @@
 # Preserve upstream license text verbatim, including CRLF and trailing spaces.
 apps/web/public/licenses/*.txt -text -whitespace
-licenses/*.txt -text -whitespace
+third-party/*.txt -text -whitespace
+apps/web/public/licenses/monaco-editor/* -text -whitespace
+LICENSE text eol=lf
+LICENSES/*.txt text eol=lf
+NOTICE text eol=lf
+apps/web/public/integrations/*.svg -text

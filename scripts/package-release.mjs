@@ -28,7 +28,7 @@ const layout = distributionLayout(process.execPath);
 const nodeLicense = layout.license;
 if (!existsSync(nodeLicense)) throw new Error('The official Node distribution LICENSE must accompany its executable.');
 mkdirSync(target, { recursive: true });
-for (const path of ['apps/host', 'packages', ...(!serviceOnly ? ['apps/web/dist'] : []), 'LICENSE', 'README.md', 'docs', 'licenses', 'package.json', 'package-lock.json']) {
+for (const path of ['apps/host', 'packages', ...(!serviceOnly ? ['apps/web/dist'] : []), 'LICENSE', 'NOTICE', 'README.md', 'docs', 'package.json', 'package-lock.json']) {
   cpSync(join(source, path), join(target, path), { recursive: true });
 }
 if (serviceOnly) {
@@ -39,10 +39,11 @@ if (serviceOnly) {
 mkdirSync(join(target, 'bin'));
 cpSync('runtime-manifest.json', join(target, 'runtime-manifest.json'));
 cpSync(dirname(runtimeManifest.executable), join(target, dirname(runtimeManifest.executable)), { recursive: true });
+cpSync('third-party', join(target, 'licenses'), { recursive: true });
 cpSync(runtimeNotices, join(target, 'licenses/rust'), { recursive: true });
 cpSync(process.execPath, join(target, layout.node)); chmodSync(join(target, layout.node), 0o755);
 cpSync(nodeLicense, join(target, 'licenses/node-LICENSE'));
-cpSync('apps/web/public/licenses/runtime-dependencies.txt', join(target, 'licenses/runtime-dependencies.txt'));
+cpSync('apps/web/public/licenses', join(target, 'licenses'), { recursive: true });
 cpSync('apps/web/public/third-party-notices.txt', join(target, 'licenses/integration-notices.txt'));
 await build({ entryPoints: ['scripts/viffr.ts'], outfile: join(target, 'viffr.mjs'), bundle: true, platform: 'node', format: 'esm', packages: 'external' });
 // npm installs the locked production tree using this runner's matching Node ABI.

@@ -28,9 +28,10 @@ try {
     build: { outDir: buildDirectory, emptyOutDir: true } });
   // Only publish the marker after a successful build and a complete independent copy.
   mkdirSync(staging, { recursive: true, mode: 0o700 });
-  for (const path of ['apps/host', 'packages', 'node_modules', 'licenses', 'LICENSE', 'package.json', 'package-lock.json']) {
+  for (const path of ['apps/host', 'packages', 'node_modules', 'LICENSE', 'NOTICE', 'package.json', 'package-lock.json']) {
     cpSync(join(source, path), join(staging, path), { recursive: true, verbatimSymlinks: true });
   }
+  cpSync('third-party', join(staging, 'licenses'), { recursive: true });
   if (existsSync('bin/whisper')) cpSync('bin/whisper', join(staging, 'bin/whisper'), { recursive: true });
   cpSync(buildDirectory, join(staging, 'apps/web/dist'), { recursive: true });
   cpSync('runtime-manifest.json', join(staging, 'runtime-manifest.json'));

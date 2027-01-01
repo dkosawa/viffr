@@ -1,0 +1,49 @@
+version = 1
+
+# Source, test fixtures, documentation and project configuration.
+# Limit the defaults to project paths so new vendored trees require review.
+[[annotations]]
+path = [
+  ".gitattributes", ".gitignore", ".nvmrc", ".github/**", "*.md", "NOTICE",
+  "Cargo.toml", "Cargo.lock", "package*.json", "tsconfig.json",
+  "apps/desktop/*.mjs", "apps/desktop/*.json", "apps/desktop/src/**", "apps/desktop/ui/**",
+  "apps/host/**.ts", "apps/web/src/**.ts", "apps/web/src/**.tsx", "apps/web/src/**.css",
+  "apps/web/src/sessions/card-tick.wav", "apps/web/index.html", "apps/web/vite.config.ts",
+  "crates/terminal-runtime/Cargo.toml", "crates/terminal-runtime/src/**.rs",
+  "docs/**.md", "docs/images/*.webp", "packages/**.ts", "scripts/*.ts", "scripts/*.mjs",
+  "tests/**.ts", "tests/**.tsx", "tests/**.mjs", "tests/fixtures/whisper-speech.*",
+  "third-party/README.md", "apps/web/public/third-party-notices.txt",
+]
+SPDX-FileCopyrightText = "2026-2027 Viffr contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["apps/desktop/icons/*.png", "apps/web/public/brand/icon-v1.png"]
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-ViffrBrand"
+
+[[annotations]]
+path = "apps/web/public/integrations/openai-logo.svg"
+SPDX-FileCopyrightText = "2025 OpenAI"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "apps/web/public/integrations/claude-logo.svg"
+SPDX-FileCopyrightText = "Anthropic"
+SPDX-License-Identifier = "LicenseRef-ClaudeMark"
+
+[[annotations]]
+path = "vendor/vt100/**"
+SPDX-FileCopyrightText = ["2016 Jesse Luehrs", "2026 Viffr contributors (modifications)"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "docs/local-transcription/whisper-temp-cleanup.patch"
+SPDX-FileCopyrightText = ["2023-2026 The ggml authors", "2026 Viffr contributors (patch)"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+# These files are upstream texts or compilations, not Viffr code.
+[[annotations]]
+path = ["apps/web/public/licenses/**", "third-party/*.txt"]
+SPDX-FileCopyrightText = "Respective copyright holders identified in each file"
+SPDX-License-Identifier = "LicenseRef-ComponentNotices"

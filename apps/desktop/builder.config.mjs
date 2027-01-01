@@ -9,10 +9,14 @@ export function builderConfig({ productName, version, bundleService }) {
     files: ['package.json', 'src/**', 'ui/**'],
     // Window manager class matches the installed launcher so the taskbar groups windows.
     extraMetadata: { version, desktopName: 'viffr-desktop.desktop' },
-    extraResources: [{ from: '../../LICENSE', to: 'LICENSE' }, ...(bundleService ? [
-      { from: 'build/desktop-service.mjs', to: 'desktop-service.mjs' },
-      { from: 'build/service.tar.gz', to: 'service.tar.gz' },
-    ] : [])],
+    extraResources: [
+      { from: '../../LICENSE', to: 'LICENSE' },
+      { from: '../../NOTICE', to: 'NOTICE' },
+      ...(bundleService ? [
+        { from: 'build/desktop-service.mjs', to: 'desktop-service.mjs' },
+        { from: 'build/service.tar.gz', to: 'service.tar.gz' },
+      ] : []),
+    ],
     // English UI only; other Chromium locales add ~40 MB.
     electronLanguages: ['en-US'],
     publish: null,

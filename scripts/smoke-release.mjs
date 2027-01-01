@@ -11,6 +11,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = resolve(process.argv[2]);
 const manifest = JSON.parse(readFileSync(join(root, 'viffr-release.json'), 'utf8'));
 const headless = manifest.distribution === 'service';
+for (const name of ['LICENSE', 'NOTICE']) {
+  const text = readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+  assert.equal(readFileSync(join(root, name), 'utf8'), text);
+  if (!headless) assert.equal(readFileSync(join(root, 'apps/web/dist/licenses', `Viffr-${name}.txt`), 'utf8'), text);
+}
+for (const file of ['fonts.txt', 'integration-notices.txt', 'runtime-dependencies.txt', 'node-LICENSE',
+  'rust/rust-dependencies.txt', 'whisper-model-MIT.txt', 'whisper.cpp-MIT.txt', 'whisper.node-MIT.txt']) {
+  assert.ok(readFileSync(join(root, 'licenses', file)).length, `Missing notice for ${file}`);
+}
 if (headless) for (const path of ['apps/web', 'apps/desktop', 'node_modules/react', 'node_modules/vite']) assert.equal(existsSync(join(root, path)), false, `${path} must be absent from a service-only package`);
 assert.equal(manifest.platform, process.platform); assert.equal(manifest.arch, process.arch);
 const { distributionLayout } = await import(pathToFileURL(join(root, 'apps/host/platform/index.ts')).href);

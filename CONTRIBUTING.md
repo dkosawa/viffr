@@ -13,6 +13,12 @@ Please report security problems privately, as described in [SECURITY.md](SECURIT
 
 The project is under active development and licensed under [Apache-2.0](LICENSE). Unless explicitly stated otherwise, contributions intentionally submitted for inclusion are provided under Apache-2.0, as described in section 5 of the license. Preserve existing third-party notices and submit only work you have the right to contribute.
 
+Check [REUSE.toml](REUSE.toml) when adding files. For copied code, images,
+fonts or generated assets, record the source, terms and any modifications in
+the [licensing guide](docs/legal.md) and include the required notices. This
+applies to AI-assisted changes too. The file check runs in CI. To run it
+locally, use `pipx run --spec reuse==6.3.0 reuse lint` from the repository root.
+
 ## Development
 
 Use Node 24. Install with `npm ci`. Run `npm run check` and `npm run build`. Core tests use `node --test --test-isolation=none tests/*.test.ts` without a test framework dependency. They run in one process and must not mutate shared globals; tests for process isolation will use separate integration fixtures.
