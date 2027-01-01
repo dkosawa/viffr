@@ -1,6 +1,10 @@
 # Contributing
 
-Thank you for helping. Please report security problems privately, as described in [SECURITY.md](SECURITY.md), and open an issue before starting a large change.
+Vibe-coded improvements and bug fixes are welcome. We appreciate AI-generated
+and AI-assisted pull requests. Review the result, test it and describe what
+you verified. The same quality and licensing standards apply to every patch.
+
+Please report security problems privately, as described in [SECURITY.md](SECURITY.md), and open an issue before starting a large change.
 
 The project is under active development and licensed under [Apache-2.0](LICENSE). Unless explicitly stated otherwise, contributions intentionally submitted for inclusion are provided under Apache-2.0, as described in section 5 of the license. Preserve existing third-party notices and submit only work you have the right to contribute.
 
@@ -51,8 +55,8 @@ sandboxes on Linux and macOS before release; a skipped PTY test is not validatio
 Do not modify or prune an executable that owns live work. Host protocol changes
 must retain adapters for live versions or explicitly block an incompatible
 upgrade. Add regression tests for compatibility and verify dependency notices
-when changing Rust crates. Windows hosting remains gated pending private IPC
-and process containment; portable Rust logic still needs Windows tests.
+when changing Rust crates. Windows hosting is available in the [native preview](docs/windows-hosting.md).
+Run the native Windows checks for ConPTY and process containment changes.
 
 Before submitting runtime changes, run:
 

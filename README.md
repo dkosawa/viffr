@@ -6,10 +6,10 @@
 
 **A place to vibe and riff in an organized way.**
 
-One browser workspace for your terminals, AI coding agents, files, notes and Git history.<br>
-Close the tab, pick up your phone, and everything is still running.
+Viffr runs on your computer and puts your terminals, AI agents, files and notes on one dashboard.<br>
+Work across machines from the desktop app, a browser or your phone.
 
-[Quick start](#quick-start) · [User guide](docs/user-guide.md) · [MCP tools](docs/mcp.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[**Download Viffr**](#download-viffr) · [Video tours](https://viffr.com/#demos) · [User guide](docs/user-guide.md) · [MCP tools](docs/mcp.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 [![Checks](https://github.com/dkosawa/viffr/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dkosawa/viffr/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -18,19 +18,78 @@ Close the tab, pick up your phone, and everything is still running.
 
 ![A Viffr workspace with two terminals beside a Git graph](docs/images/workspace.webp)
 
-> [!NOTE]
-> Viffr is an early **alpha**, built for one person on their own computers. Linux is
-> the main platform. macOS and Windows hosting are experimental.
+## Download Viffr
+
+**Most people only need Viffr Desktop.** It includes the app and the background
+service that runs your workspaces. Open the app once to set up the service.
+You can then use the same dashboard in the app or at [localhost:5173](http://localhost:5173).
+
+[Browse downloads on viffr.com](https://viffr.com/#download) · [Alpha 2 release and SHA-256 checksums](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.2) · [All releases](https://github.com/dkosawa/viffr-releases/releases)
+
+| Computer | Desktop · recommended | Service · browser only | Remote host |
+| --- | --- | --- | --- |
+| macOS 15+ · Apple silicon | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-mac-arm64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-darwin-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-darwin-arm64.tar.gz) |
+| macOS 15+ · Intel | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-mac-x64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-darwin-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-darwin-x64.tar.gz) |
+| Windows 11 · Intel or AMD x64 | [Desktop .exe](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-win-x64.exe) | [Browser ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-win32-x64.zip) | [Headless ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-win32-x64.zip) |
+| Ubuntu 24.04 · Intel or AMD x64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-linux-amd64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-linux-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-linux-x64.tar.gz) |
+| Ubuntu 24.04 · ARM64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-linux-arm64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-linux-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-linux-arm64.tar.gz) |
+
+These are **0.1.0-alpha.2** packages. Linux is the primary platform. macOS and Windows hosting are experimental. Back up important work before upgrading.
+
+### Which download do I need?
+
+- **Desktop** (`viffr-desktop-…`) gives you a dedicated window, app icon and microphone access for dictation. It sets up the full local service at first launch and starts it at sign-in. If Viffr is already running, Desktop connects to it. Closing the window or removing the app leaves the service in place.
+- **Viffr Service for browser use** (`viffr-…` archive) runs the same service and web dashboard without installing the desktop app. You can create workspaces, run agents, edit files, dictate prompts and connect other machines from your browser.
+- **Remote host** (`viffr-service-…` archive) runs terminals and stores files on another machine. It has no local web dashboard. Connect it through **Machines** on a computer running Desktop or the browser package. See [remote machines](docs/remote-machines.md).
+
+All three include Node.js, the terminal runtime and built-in English dictation.
+Install Git and your preferred AI command-line tools separately on each machine
+where you use them. Sign in with each tool’s own account.
+
+### Install Desktop
+
+Choose the file for your computer above. Before installing, [verify the download](#verify-your-download).
+
+| Platform | Steps |
+| --- | --- |
+| macOS | Check **Apple menu → About This Mac** for your chip. Open the `.dmg`, drag Viffr to Applications and launch it. This preview is ad-hoc signed and has no Apple notarization. |
+| Windows | Run the `.exe` as your regular user and open Viffr from Start. Windows may warn about the unsigned installer. |
+| Ubuntu | Run `uname -m` to check your processor. Choose x64 for `x86_64` or ARM64 for `aarch64`. In the download folder run `sudo apt install ./viffr-desktop-0.1.0-alpha.2-linux-*.deb`, then open Viffr from Applications as your regular user. |
+
+On the dashboard, select **+ New workspace**, name your project and open a shell or an installed agent. Closing the window leaves terminals running while the computer stays on and the user session remains active.
+
+### Install a standalone archive
+
+For browser-only or headless use, extract the archive into a permanent folder
+outside your workspace data. Keep this folder in place. From inside it, run
+`./install.sh` on Linux or macOS, or `.\install.ps1` in Windows PowerShell as
+your regular user. For the browser package, open [localhost:5173](http://localhost:5173).
+For the headless package, add the machine from your other dashboard.
+
+### Verify your download
+
+Download the matching `.sha256` file from the [release page](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.2) into the same folder. Replace `FILE` with the full name of the installer or archive, including its extension.
+
+- On Linux, run `sha256sum -c FILE.sha256`.
+- On macOS, run `shasum -a 256 -c FILE.sha256`.
+- On Windows, run `Get-FileHash .\FILE -Algorithm SHA256` in PowerShell and compare the hash to the first value in `FILE.sha256`. Capitalization doesn’t matter.
+
+If the hashes differ, discard that download.
+
+### Already have Viffr?
+
+Updating Desktop leaves the installed service version
+in place. See [service upgrades](docs/releases.md#upgrades-and-development),
+[Desktop setup](docs/desktop.md) and [Windows setup](docs/windows-hosting.md).
 
 ## Why Viffr
 
-Running several AI agents at once usually means a pile of terminal tabs, and
-losing track of which one needs you. Viffr gives each project its own workspace,
-shows them all on one dashboard, and runs every terminal in its own background
-process, separate from the browser and the server.
+Start Claude Code on a laptop, run tests on a Linux server and check both
+from your phone. Each workspace stays on the computer you chose for it.
+The dashboard shows which agents are working and which need your input.
 
 - **Your work keeps running.** Close the browser, switch devices or restart the
-  Viffr server; your terminals carry on.
+  Viffr server. Your terminals carry on.
 - **Works with the agents you already use.** Codex, Claude Code, Antigravity and
   Grok CLI run in real terminals, with an optional Chat view on top.
 - **Made for phones too.** Check on an agent, answer its question or dictate the
@@ -42,18 +101,18 @@ process, separate from the browser and the server.
 
 ## What's inside
 
-| | |
+| Feature | What you can do |
 | --- | --- |
 | **Dashboard** | See every workspace and which terminals are busy, quiet or waiting for approval. |
 | **Terminals** | Floating, snapping windows for shells and AI CLIs, plus [your own terminal types](docs/terminal-types.md). |
 | **Chat view** | Read an agent's replies as a conversation, and switch to the raw terminal at any time. |
 | **Dictation** | Speak prompts using built-in Whisper, or [choose another provider](docs/voice-prompts.md). |
 | **Auto-approve** | Accept an agent's one-time approval prompts for a set time. [Off by default](docs/terminal-approvals.md). |
-| **Files and editors** | Browse, preview, upload and download files; edit with Monaco and live Markdown. |
+| **Files and editors** | Browse, preview, upload and download files, and edit with Monaco and live Markdown. |
 | **Git graph** | Explore branches, commits and diffs in [linked repositories](docs/repositories.md). |
 | **Notes and viffs** | [Rich notes](docs/notes.md), and [shared logs](docs/viffs.md) that both you and your agents add to. |
 | **Debates** | Have agents [argue a question](docs/debates.md) in rounds and record the verdict. |
-| **Other machines** | Add [remote computers over SSH](docs/remote-machines.md) to the same dashboard. |
+| **Other machines** | Add [remote computers over SSH or Tailscale](docs/remote-machines.md) to the same dashboard. |
 
 <table>
 <tr>
@@ -63,76 +122,17 @@ process, separate from the browser and the server.
 </tr>
 </table>
 
-## Quick start
-
-### Run from source
-
-This is the way to get everything described here. You need:
-
-- [Node.js 24](https://nodejs.org/) and Git
-- Build tools: `build-essential` and `python3` on Ubuntu, or the Xcode Command
-  Line Tools on macOS
-- [Rust](https://rustup.rs/) 1.85 or later, for the terminal runtime
-
-```bash
-git clone https://github.com/dkosawa/viffr.git
-cd viffr
-npm ci                  # also downloads a 57 MiB English speech model
-npm run runtime:build
-npm run host            # leave this running
-```
-
-In a second terminal:
-
-```bash
-npm run dev
-```
-
-Open **http://localhost:5173** and create your first workspace. To use an AI
-agent, install its CLI and sign in first; Viffr runs whatever is on your computer.
-
-To skip the speech model, run `VIFFR_SKIP_WHISPER=1 npm ci`. To run Viffr in the
-background and start it automatically, see [service setup](docs/service-modes.md).
-
-### Install a release
-
-Download [Viffr Desktop](docs/desktop.md) from
-[GitHub Releases](https://github.com/dkosawa/viffr/releases) and open the app.
-It includes the web dashboard and sets up the background service on first launch.
-
-For a browser-only setup, the standalone service archive includes
-Node, so there is nothing to compile. Verify the checksum, extract the archive
-somewhere permanent, then run this inside it:
-
-```bash
-./install.sh
-```
-
-See [installation and upgrades](docs/releases.md),
-[Windows setup](docs/windows-hosting.md) and the optional
-[desktop app](docs/desktop.md).
-
-### Platform support
-
-| | Linux | macOS 15+ | Windows 11 x64 |
-| --- | --- | --- | --- |
-| Use it from a browser | Yes | Yes | Yes |
-| Host terminals and files | Yes, x64 and ARM64 | Experimental | Opt-in preview |
-| Delete a workspace that has terminals | Yes | Not yet | Opt-in preview |
-
-[Platform details](docs/platforms.md) explains what has been tested where.
-
 ## Let your agents use Viffr
 
-Viffr includes an [MCP](https://modelcontextprotocol.io/) server with 50 tools.
+Viffr includes an [MCP](https://modelcontextprotocol.io/) server for working with your projects.
 Open **Dashboard settings → MCP**, choose how much access to give, and copy the
-configuration into your AI client. You can then ask for things like:
+configuration into your AI client. Try these prompts.
 
 > Start Claude Code and Codex side by side in the Trail Finder workspace.
 >
 > Read what the API tests terminal says and add the cause to my notes.
 >
-> Debate whether we should drop SQLite, with yourself and Codex.
+> Ask Codex to debate you on whether we should replace SQLite. Save the verdict in a viff.
 
 <img src="docs/images/mcp-settings.webp" alt="MCP settings listing the available tools" width="640">
 
@@ -144,14 +144,14 @@ want in control. See the [MCP guide](docs/mcp.md).
 
 Viffr only listens on your own computer. To reach it from elsewhere, connect it
 to [Tailscale](https://tailscale.com/), a private network between your devices.
-Go to **Dashboard settings → Remote access** and follow the
+Go to **Dashboard settings → Remote access → Tailscale** and follow the
 [phone setup guide](docs/remote-machines.md#private-browser-access-from-a-phone-with-tailscale).
 You don't need to open any router ports.
 
 ## Security
 
-**Anyone who can open your Viffr can run commands as you.** It is a tool for one
-trusted person, not a shared or public server. Never expose its ports to the
+**Anyone who can open your Viffr can run commands as you.** Keep access
+limited to your own trusted devices. Never expose its ports to the
 internet or a local network. Read [SECURITY.md](SECURITY.md) for how access is
 protected and how to report a problem privately.
 
@@ -173,7 +173,7 @@ flowchart LR
   A["AI client"] -->|MCP| H
   H --> R1["Terminal process<br/>(Rust)"]
   H --> R2["Terminal process<br/>(Rust)"]
-  H -->|SSH| M["Viffr on another machine"]
+  H -->|SSH or Tailscale| M["Viffr on another machine"]
   R1 --> S["Shell"]
   R2 --> C["Coding agent"]
 ```
@@ -185,13 +185,31 @@ doesn't stop it. The interface is React and TypeScript. Read the
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. Testing on macOS and Windows is
-especially useful. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and run this
-before you send a change:
+**Vibe-coded improvements and bug fixes are greatly appreciated.** We welcome
+AI-generated and AI-assisted pull requests. Please review the code, test it
+and tell us what changed for the user, how you tested it and which platforms
+you tried. A small fix with a clear example is a great first contribution.
+
+[Report a bug or suggest a feature](https://github.com/dkosawa/viffr/issues/new/choose) · [Contribution guide](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
+
+### Run from source
+
+For development, install Git, [Node.js 24](https://nodejs.org/), [Rust](https://rustup.rs/) 1.85 or newer, and your platform’s build tools. On Ubuntu install `build-essential` and `python3`. On macOS use the Xcode Command Line Tools. See the [Windows hosting guide](docs/windows-hosting.md) for the Windows preview.
+
+Use a development machine with ports 4317 and 5173 available. If you already
+run the installed service, read [service modes](docs/service-modes.md) before switching.
 
 ```bash
-npm run check
+git clone https://github.com/dkosawa/viffr.git
+cd viffr
+npm ci
+npm run runtime:build
+npm run host
 ```
+
+Leave the host running. Open another terminal in the same folder, run
+`npm run dev` and visit [localhost:5173](http://localhost:5173).
+Run `npm run check` and `npm run build` before submitting a pull request.
 
 To add an app, file viewer or repository tool, see the
 [extension guide](docs/extensions.md).

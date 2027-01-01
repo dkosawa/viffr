@@ -5,7 +5,7 @@ window and the complete Viffr service with the web dashboard, Node, the Rust
 runtime and local voice transcription. Open Viffr as your regular user to
 finish setup. Closing the window leaves your service and terminals running.
 You can also open http://localhost:5173 in a browser. Phone access requires
-[private remote access setup](releases.md).
+[private remote access setup](remote-machines.md#private-browser-access-from-a-phone-with-tailscale).
 
 Viffr moved from Tauri to Electron on 2026-10-20. On Linux, WebKitGTK presented
 every WebGL terminal frame on the main thread that handles input (~17 ms per

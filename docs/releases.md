@@ -20,7 +20,12 @@ built app's `--describe` check, verifies the bundled service CLI and publishes a
 
 Each version needs its own successful workflow; older published versions do
 not validate the new Rust runtime.
-Find published versions on [GitHub Releases](https://github.com/dkosawa/viffr/releases).
+The workflow uploads packages to the development repository. Public downloads
+are published separately on [GitHub Releases](https://github.com/dkosawa/viffr-releases/releases).
+For a public release, copy the 15 packages and their 15 checksum files to a
+draft with the same tag in `dkosawa/viffr-releases`. Verify all digests against
+the original assets before publishing the prerelease. Update both README
+download tables and the website, then test the links while signed out.
 
 ## Choose a download
 

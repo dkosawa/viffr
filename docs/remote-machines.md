@@ -9,7 +9,9 @@ workspace does not copy its files or run its shell on the dashboard computer.
 The local computer needs the full Viffr service for its dashboard, whether opened
 in the desktop app or a browser. Remote machines can run either the full distribution or
 the service-only distribution. Both sides need this version's machine connection
-protocol. The desktop shell does not start, install or upgrade services.
+protocol. On first launch, Desktop sets up the local service if needed.
+It leaves existing installations in place. Install and upgrade each remote
+service on its own computer.
 
 ## Install on a headless Linux machine
 

@@ -17,7 +17,7 @@ the Viffr Desktop `.exe` and open Viffr from the Start menu. It includes and
 starts the local service automatically.
 
 For a standalone service, download the Windows preview
-ZIP from a matching [GitHub release](https://github.com/dkosawa/viffr/releases), or from a successful **Checks**
+ZIP from a matching [GitHub release](https://github.com/dkosawa/viffr-releases/releases), or from a successful **Checks**
 workflow on `main` (artifact `viffr-windows-preview`; needs a GitHub sign-in). Move the
 extracted directory to a permanent location outside workspace data before
 installing. From PowerShell in that directory:
@@ -43,11 +43,10 @@ $env:VIFFR_WINDOWS_PREVIEW = '1'
 .\bin\node.exe .\viffr.mjs setup
 ```
 
-To use a desktop window, install the `.exe` from the **Checks** workflow's
-`viffr-desktop-windows-preview` artifact, then open **viffr** from the Start menu.
-It connects to this same host, with the same workspaces and terminals. The host
-still uses localhost internally; you no longer need to open a browser. Keep the
-host package directory in place. See [desktop setup](desktop.md).
+If you installed the ZIP first and later want a dedicated window, download
+[Viffr Desktop](https://viffr.com/#download-windows). It connects to your
+existing host with the same workspaces and terminals. Keep the extracted
+host directory in place. See [desktop setup](desktop.md).
 
 All installation files use `%LOCALAPPDATA%\Viffr`: configuration in
 `config\service.json`, private workspace data in `data`, launcher in
