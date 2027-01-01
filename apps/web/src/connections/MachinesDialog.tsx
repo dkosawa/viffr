@@ -23,7 +23,7 @@ export function MachinesDialog({ index, error, onChanged, onClose }: {
     <h2 id="machines-title">Your machines</h2><p>Bring remote workspaces into this dashboard. Files and terminals stay on their machine.</p>
     <ul className="machine-list"><li><strong>This computer</strong><span className="machine-state online">Local service</span></li>
       {index?.machines.map(machine => <li key={machine.id}><div><strong>{machine.name}</strong><span className={`machine-state ${machine.status}`}>{machine.status}</span>
-        <small>{machine.kind === 'ssh' ? `${machine.username ? machine.username + '@' : ''}${machine.host}` : 'Existing SSH tunnel'} · {machine.workspaces.length} workspaces</small>
+        <small>{machine.kind === 'ssh' ? `${machine.username ? machine.username + '@' : ''}${machine.host}` : machine.kind === 'tailscale' ? `Tailscale · ${machine.host}` : 'Existing tunnel'} · {machine.workspaces.length} workspaces</small>
         {machine.error && <p role="status">{machine.error}</p>}
         {machine.status !== 'online' && machine.lastSeen && <small>Last connected {new Date(machine.lastSeen).toLocaleString()}</small>}</div>
         <MachineSignIn machine={machine} onChanged={onChanged}/>

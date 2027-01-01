@@ -15,6 +15,19 @@ open **Dashboard settings → Devices**, enter the code under **Approve a
 device**, optionally rename it, choose what it shows, and approve. Codes expire
 in ten minutes. Select **Check again** on the new device.
 
+### Another Viffr computer
+
+A computer that [connects to this one](remote-machines.md) also needs approval.
+Once it reaches this computer through SSH or Tailscale, it shows an eight-digit code. Enter it under **Approve a
+device** in the same way; the other computer then connects by itself. It appears
+in the device list as **Another Viffr computer**. It can open workspaces, files
+and terminals, but cannot be an admin, manage devices or remote access, or use
+this computer's own machine connections. Disabling or removing it closes its
+open terminal views without stopping the terminals. Each approval covers one
+connection: adding the same computer again, or changing between SSH and
+Tailscale, needs a new code. Terminal typing approval
+works as it does for other devices.
+
 The browser keeps a random device key in an HTTP-only cookie for up to a
 year. The server stores only its digest. Sessions expire after twelve hours
 or a service restart. Approved browsers reconnect automatically without

@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { basename } from 'node:path';
 import { mediaType } from '../../../packages/files/index.ts';
-import { request as httpRequest } from 'node:http';
+import { upstreamRequest } from '../upstream.ts';
+import type { Upstream } from '../upstream.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream/promises';
 import type { WorkspaceDirectories } from '../workspace-directories.ts';
@@ -13,8 +14,8 @@ export function browserTransfer(method: string | undefined, path: string) {
 }
 
 /** Stream through both gateways with backpressure. Never reflect arbitrary remote content types or redirects. */
-export function relayTransfer(request: IncomingMessage, response: ServerResponse, port: number, path: string, headers: Record<string, string>) {
-  const upstream = httpRequest({ hostname: '127.0.0.1', port, method: request.method, path, headers: {
+export function relayTransfer(request: IncomingMessage, response: ServerResponse, target: Upstream, path: string, headers: Record<string, string>) {
+  const upstream = upstreamRequest(target, { method: request.method, path, headers: {
     ...headers, ...(request.headers.range ? { range: request.headers.range } : {}),
   } }, incoming => {
     const status = incoming.statusCode ?? 502;

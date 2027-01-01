@@ -26,6 +26,12 @@ function Prompt({ machineId, challenge, onChanged }: { machineId: string; challe
   </form>;
 }
 export function MachineSignIn({ machine, onChanged }: { machine: Machine; onChanged: (index: MachineIndex) => void }) {
+  if (machine.approval) return <section className="ssh-prompt" aria-label={`Approve this computer on ${machine.name}`}>
+    <h3>Approve this computer on {machine.name}</h3>
+    <p>On {machine.name}, open <strong>Dashboard settings → Devices</strong> and enter this code under <strong>Approve a device</strong>:</p>
+    <p className="approval-code" role="status">{machine.approval.code}</p>
+    <p className="storage-note">This connects by itself once the code is approved. You only need to do this once.</p>
+  </section>;
   return machine.challenge ? <Prompt key={machine.challenge.id} machineId={machine.id} challenge={machine.challenge} onChanged={onChanged}/> : null;
 }
 
@@ -38,9 +44,9 @@ export function MachineConnectionStatus({ machine, onChanged }: { machine: Machi
     finally { setBusy(false); }
   }
   return <div className="machine-connection-status">
-    <p role="status">{machine.status === 'online' ? `Connected to ${machine.name}` : machine.status === 'connecting' ? `Connecting to ${machine.name}…` : `${machine.name} is ${machine.status}.`}</p>
+    <p role="status">{machine.status === 'online' ? `Connected to ${machine.name}` : machine.approval ? `Waiting for approval on ${machine.name}…` : machine.status === 'connecting' ? `Connecting to ${machine.name}…` : `${machine.name} is ${machine.status}.`}</p>
     {machine.error && <p className="form-error">{machine.error}</p>}
-    {machine.retryAt && <p role="status">Retrying automatically. You can reconnect now to try sooner.</p>}
+    {machine.retryAt && !machine.approval && <p role="status">Retrying automatically. You can reconnect now to try sooner.</p>}
     <MachineSignIn machine={machine} onChanged={onChanged}/>
     {machine.status !== 'online' && <button type="button" disabled={busy} onClick={() => void action(machine.status === 'connecting' ? 'disconnect' : 'connect')}>{machine.status === 'connecting' ? 'Cancel connection' : 'Reconnect'}</button>}
     {error && <p className="form-error" role="alert">{error}</p>}

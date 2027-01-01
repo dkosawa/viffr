@@ -1,13 +1,14 @@
-import { request as httpRequest } from 'node:http';
+import { upstreamRequest } from '../upstream.ts';
+import type { Upstream } from '../upstream.ts';
 import type { IncomingMessage, IncomingHttpHeaders } from 'node:http';
 import type { Duplex } from 'node:stream';
 
 export function rejectUpgrade(socket: Duplex, status = 403) {
   socket.end(`HTTP/1.1 ${status} Rejected\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
 }
-/** Tunnel only after the caller has authenticated and selected a trusted loopback destination. */
-export function forwardUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer, port: number, headers: IncomingHttpHeaders, path = request.url) {
-  const upstream = httpRequest({ hostname: '127.0.0.1', port, path, headers });
+/** Tunnel only after the caller has authenticated and selected a trusted destination. */
+export function forwardUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer, target: Upstream, headers: IncomingHttpHeaders, path = request.url) {
+  const upstream = upstreamRequest(target, { path, headers });
   upstream.setTimeout(10000, () => upstream.destroy());
   upstream.on('upgrade', (response, peer, upstreamHead) => {
     peer.setTimeout(0); peer.setNoDelay(true);

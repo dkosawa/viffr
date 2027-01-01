@@ -8,8 +8,7 @@ export async function connectionRequest(request: IncomingMessage, response: Serv
     if (browserTransfer(request.method, request.url!)) {
       const target = connections.streamTarget(gateway[1]!, gateway[2]!, gateway[3]!);
       target.track(response);
-      relayTransfer(request, response, target.port, gateway[3]!, { host: 'localhost:' + target.webPort,
-        'x-workspace-client': '1', 'x-viffr-target-host': gateway[2]! });
+      relayTransfer(request, response, target.upstream, gateway[3]!, { ...target.headers, 'x-workspace-client': '1', 'x-viffr-target-host': gateway[2]! });
       return;
     }
     if (!['GET', 'POST'].includes(request.method ?? '')) throw new ConnectionError('Unsupported remote method.', 405);

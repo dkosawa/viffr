@@ -22,6 +22,7 @@
 .ssh-prompt { padding: 14px; margin: 14px 0; border: 1px solid #8885; border-radius: 8px; }
 .ssh-prompt h3 { margin-top: 0; }
 .ssh-prompt .ssh-message { white-space: pre-wrap; overflow-wrap: anywhere; font-family: monospace; color: #dbe4ee; }
+.ssh-prompt .approval-code { margin: 14px 0; font: 600 28px/1.2 monospace; letter-spacing: .12em; user-select: all; }
 .existing-workspaces ul { list-style: none; padding: 0; display: grid; gap: 8px; }
 .existing-workspaces button { text-align: left; width: 100%; }
 .workspace-selection { margin: 14px 0; }

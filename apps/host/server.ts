@@ -500,8 +500,8 @@ server.on('upgrade', (request, socket, head) => {
     if (remote) {
       const path = remote[3]! + url.search, target = connections.streamTarget(remote[1]!, remote[2]!, path);
       target.track(socket);
-      forwardUpgrade(request, socket, head, target.port, {
-        host: `localhost:${target.webPort}`, origin: `http://localhost:${target.webPort}`, connection: 'Upgrade', upgrade: 'websocket',
+      forwardUpgrade(request, socket, head, target.upstream, {
+        ...target.headers, connection: 'Upgrade', upgrade: 'websocket',
         'sec-websocket-key': request.headers['sec-websocket-key'], 'sec-websocket-version': request.headers['sec-websocket-version'],
         'sec-websocket-protocol': 'viffr-terminal-v1', 'x-viffr-target-host': remote[2]!,
       }, path); return;

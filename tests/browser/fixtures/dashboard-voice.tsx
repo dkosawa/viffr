@@ -17,7 +17,7 @@ import { defaultFileLibrary } from '../../../packages/files/index.ts';
 import { workspaceApi } from '../../../apps/web/src/workspaces/api.ts';
 import { autoApprovalSetting, defaultTerminalTypes, extendAutoApproval } from '../../../packages/sessions/index.ts';
 import type { TerminalRecord } from '../../../packages/sessions/index.ts';
-import type { DashboardWorkspace } from '../../../packages/connections/index.ts';
+import type { DashboardWorkspace, MachineIndex } from '../../../packages/connections/index.ts';
 import { dictationApi } from '../../../apps/web/src/sessions/dictation-api.ts';
 import type { DictationSettings, DictationSettingsInput } from '../../../packages/transcription/index.ts';
 import { defaultDictationConfiguration, newTranscriptionProfile } from '../../../packages/transcription/index.ts';
@@ -70,6 +70,11 @@ window.fetch = async (input, init) => {
   if (path.startsWith('data:audio/')) return nativeFetch(input, init);
   if (/^\/api\/terminals\/t\/prompt\?/.test(path)) return Response.json({ prompt: { text: 'Compare the options', submittedAt: new Date().toISOString(), source: 'visible-input', truncated: false } });
   if (/^\/api\/terminals\/t\/rename\?/.test(path)) { terminal = { ...terminal, name: JSON.parse(String(init?.body)).name }; return Response.json(terminal); }
+  if (path === '/api/auth/devices') return Response.json({ choices: ['off', '1h'], devices: [
+    { id: 'self', name: 'Host computer', admin: true, enabled: true, scope: 'all', workspaces: [], created: [], approval: false, browser: 'Chrome on Linux', lastVia: 'local', sessions: 1, waiting: 0 },
+    { id: 'peer', kind: 'host', name: 'studio-desktop', admin: false, enabled: true, scope: 'all', workspaces: [], created: [], approval: false, lastVia: 'local', sessions: 1, waiting: 0 }] });
+  if (path === '/api/auth/requests') return Response.json([]);
+  if (path === '/api/auth/approve') return Response.json({ approved: true, kind: 'host' });
   if (path === '/api/auth/status') return Response.json({ tag: 'fixture' });
   if (path === '/api/auth/feedback') {
     if (new Headers(init?.headers).get('x-viffr-session') !== 'fixture') return Response.json({}, {status: 403});
@@ -302,7 +307,15 @@ function Fixture() {
   </div>;
 }
 const root = createRoot(document.getElementById('root')!);
-if (location.search.includes('phone-navigation')) {
+if (location.search.includes('hostApproval')) {
+  const index: MachineIndex = { version: 1, revision: 0, order: [], ssh: { available: true }, machines: [{ id: 'm', name: 'Home server', kind: 'ssh', host: 'home-server', username: 'dev',
+    sshPort: 22, webPort: 5173, localPort: 5174, enabled: true, workspaces: [], status: 'connecting', approval: { code: '48213907' }, retryAt: 1 }] };
+  void Promise.all([import('../../../apps/web/src/connections/MachinesDialog.tsx'), import('../../../apps/web/src/connections/MachineSignIn.tsx')]).then(([{ MachinesDialog }, { MachineConnectionStatus }]) =>
+    root.render(location.search.includes('status') ? <MachineConnectionStatus machine={index.machines[0]!} onChanged={() => {}}/> : <MachinesDialog index={index} error="" onChanged={() => {}} onClose={() => {}}/>));
+} else if (location.search.includes('hostDevices')) {
+  workspaceApi.list = async () => ({ version: 1, hostId: 'h', revision: 0, workspaces: [] });
+  void Promise.all([import('../../../apps/web/src/AccountAccess.tsx'), import('../../../apps/web/src/login.css')]).then(([{ Devices }]) => root.render(<div className="account-settings"><Devices/></div>));
+} else if (location.search.includes('phone-navigation')) {
   sessionStorage.setItem('workspace-framework.active-workspace.v1', 'other');
   localStorage.setItem('workspace-framework.host-import.v1:h', 'complete');
   workspaceApi.list = async () => ({ version: 1, hostId: 'h', revision: 0, workspaces: dashboardWorkspaces });

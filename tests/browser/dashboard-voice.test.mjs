@@ -1610,6 +1610,36 @@ test('Remote access lists Tailscale, and a first setup can be completed with dev
     await shot('remote-on.png');
   }));
 
+test('another Viffr computer shows its approval code and a limited device card on a phone', browserOptions, () =>
+  withDashboard(async ({origin, cdp, evaluate, until, click}) => {
+    await cdp('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:true});
+    const shot = async name => { if (process.env.VIFFR_TEST_SCREENSHOTS) writeFileSync(join(process.env.VIFFR_TEST_SCREENSHOTS, name), Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64')); };
+    const fits = () => evaluate("document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('dialog')].every(x=>x.scrollWidth<=x.clientWidth)");
+    await cdp('Page.navigate', {url: origin + '/?hostApproval'});
+    await until("document.querySelector('.approval-code')?.innerText==='48213907'");
+    assert.match(await evaluate("document.querySelector('.ssh-prompt').innerText"), /Approve this computer on Home server/);
+    assert.equal(await fits(), true); await shot('host-approval.png');
+    // The same form offers Tailscale, and asks only for what it needs.
+    const fields = () => evaluate("[...document.querySelectorAll('.connect-machine-form label')].map(x=>x.innerText.split('\\n')[0].trim()).join('|')");
+    assert.match(await fields(), /Connect through.*IP address.*SSH username/);
+    await evaluate("(()=>{const el=document.querySelector('.connect-machine-form select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'tailscale');el.dispatchEvent(new Event('change',{bubbles:true}));})()");
+    await until("document.querySelector('.connect-machine-form').innerText.includes('Tailscale address')");
+    assert.equal(await fields(), 'Save as|Connect through|Tailscale address');
+    await evaluate("document.querySelector('.connect-machine-form').scrollIntoView()");
+    assert.equal(await fits(), true); await shot('host-tailscale.png');
+    await cdp('Page.navigate', {url: origin + '/?hostApproval&status'});
+    await until("document.body.innerText.includes('Waiting for approval on Home server…')");
+    assert.equal(await evaluate("document.body.innerText.includes('Retrying automatically')"), false);
+    await cdp('Page.navigate', {url: origin + '/?hostDevices'});
+    await until("document.querySelectorAll('.device-card').length===2");
+    const [self, peer] = await evaluate("[...document.querySelectorAll('.device-card')].map(x=>x.innerText)");
+    assert.match(self, /Admin:/); assert.match(self, /Chrome on Linux/);
+    assert.match(peer, /Another Viffr computer/); assert.doesNotMatch(peer, /Admin:|Shows|Created/); assert.match(peer, /needs approval/);
+    assert.equal(await fits(), true); await shot('host-device.png');
+    await evaluate("(()=>{const el=document.querySelector('input[pattern]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'48213907');el.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await click('Approve device'); await until("document.body.innerText.includes('That computer connects by itself')");
+  }));
+
 test('Settings lists every app, and each app page groups or flattens its dashboard items', browserOptions, () =>
   withDashboard(async ({cdp, evaluate, until, load, click}) => {
     await cdp('Emulation.setDeviceMetricsOverride', {width:320,height:844,deviceScaleFactor:1,mobile:true});

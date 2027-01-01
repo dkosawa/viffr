@@ -44,6 +44,9 @@ the gateway through SSH. No remote bearer token needs to be copied to clients.
 
 ## Add the machine to your dashboard
 
+These steps use SSH. To use Tailscale instead, see
+[Connect hosts through Tailscale](#connect-hosts-through-tailscale).
+
 1. Open **+ New workspace**, choose **Connect another machine…**, and enter a
    friendly name, IP address/hostname (or SSH config alias), and SSH username.
    The username may be omitted when configured in SSH. Advanced settings contain
@@ -54,6 +57,10 @@ the gateway through SSH. No remote bearer token needs to be copied to clients.
 3. Enter a password, key passphrase or verification code if SSH requests one.
    Existing SSH keys and agents are used automatically. Sign-in responses are
    kept in memory only and never saved in Viffr’s connection settings.
+   If the remote computer [requires approved devices](browser-accounts.md), Viffr
+   then shows an eight-digit code. Enter it there under **Dashboard settings →
+   Devices → Approve a device**. This is needed once per connection; the other
+   computer must run a Viffr version that supports approving computers.
 4. Once connected, create a workspace or select an existing remote workspace and
    choose **Connect workspace**. Only workspaces you choose appear on this
    dashboard; newly discovered remote workspaces are not imported automatically. The machine is saved under its friendly name and is available
@@ -85,7 +92,7 @@ keys are remembered by OpenSSH in its normal known-hosts file. Credentials are
 transferred through an authenticated loopback prompt broker and the native
 helper’s stdout pipe, never command-line arguments or saved files.
 
-**Advanced connection settings → Use an existing tunnel** remains available for
+**Connect through → A tunnel I already run** is available for
 users who already manage their own forwarding. Set its existing local forwarded
 port and the remote Viffr port. The default managed flow creates its own loopback
 forward automatically.
@@ -120,6 +127,11 @@ server before forgetting and adding its connection again. SSH host-key checks
 provide transport authentication; the Viffr identity is an additional routing
 check, not a replacement for SSH authentication.
 
+Each connection to a computer that requires approval has its own random key,
+stored in `connections.json` and never sent to a browser. The remote computer
+stores only its digest. Forgetting a connection deletes the local key; remove the
+computer from the remote device list as well to withdraw its approval there.
+
 Connection settings, last known catalogs and the mixed dashboard order are stored
 in `connections.json` in the local service's private data directory. Each remote
 catalog and layout remains in that remote service's `workspace-state.json`.
@@ -128,6 +140,31 @@ workspace IDs on different hosts do not share layouts, models or draft caches.
 Forgetting/re-adding a connection creates a new connection identity; export any
 unsaved browser drafts before doing that. The local gateway forwards only
 workspace API groups, never another host's machine-management API.
+
+## Connect hosts through Tailscale
+
+Two full Viffr hosts can connect directly over your tailnet, without SSH. The
+remote computer uses the same private gateway as phone access:
+
+1. On the remote computer, set up [Tailscale access](#private-browser-access-from-a-phone-with-tailscale)
+   and check that its `https://….ts.net` address opens from another device.
+2. On this computer, choose **Connect another machine…**, set **Connect through**
+   to **Tailscale**, and enter that address.
+3. If the remote computer requires approved devices, enter the eight-digit code
+   there under **Dashboard settings → Devices**. Otherwise its allowed Tailscale
+   account decides who can connect, and that account gets full access.
+
+Workspaces, files, terminals and reconnecting then work as they do over SSH.
+Traffic goes only to the saved `.ts.net` name over HTTPS with a verified
+certificate. The remote gateway still checks the Tailscale identity and origin
+of every request and rejects Funnel traffic. A computer signed in to Tailscale
+with a tag has no user identity, so it cannot connect this way; use SSH. Only
+the connecting computer needs to reach the other one, and connecting in one
+direction does not grant access in the other.
+
+A Viffr version without this feature cannot read a `connections.json` that
+contains a Tailscale connection. It reports the problem and preserves the file;
+forget Tailscale connections before going back to an older version.
 
 ## Private browser access from a phone with Tailscale
 

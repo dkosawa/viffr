@@ -1,6 +1,7 @@
 import type { WorkspaceRecord } from '../workspaces/index.ts';
 export interface MachineConfig {
-  name: string; kind: 'ssh' | 'forwarded'; host: string; username: string;
+  /** For Tailscale, host is the remote's .ts.net name, with a port only when it is not 443. */
+  name: string; kind: 'ssh' | 'tailscale' | 'forwarded'; host: string; username: string;
   sshPort: number; webPort: number; localPort: number;
 }
 export interface Machine extends MachineConfig {
@@ -9,6 +10,8 @@ export interface Machine extends MachineConfig {
   selectedWorkspaceIds?: string[];
   status: 'online' | 'connecting' | 'offline' | 'disconnected'; error?: string;
   challenge?: SshChallenge;
+  /** The remote computer requires approval: an admin device there enters this code. */
+  approval?: { code: string };
   retryAt?: number;
 }
 export interface SshChallenge { id: string; kind: 'confirm' | 'secret' | 'notice'; message: string }
@@ -37,16 +40,24 @@ export function machineApiPath(machine: string, host: string, path: string) {
   if (!path.startsWith('/api/')) throw new Error('Invalid host API path.');
   return `/api/connections/${connectionId(machine)}/host/${connectionId(host)}${path}`;
 }
+/** Accepts the address as Remote access shows it, with or without https://. */
+function tailscaleAddress(value: unknown) {
+  const match = typeof value === 'string' && value.length < 300
+    ? /^(?:https:\/\/)?((?:[a-z0-9-]{1,63}\.){2,}ts\.net)\.?(?::(\d{1,5}))?\/?$/.exec(value.trim().toLowerCase()) : null;
+  const port = Number(match?.[2] ?? 443);
+  if (!match || port < 1 || port > 65535) throw new Error('Use the computer’s full Tailscale address, such as studio.tail123.ts.net.');
+  return port === 443 ? match[1]! : `${match[1]}:${port}`;
+}
 export function parseMachine(value: unknown): MachineConfig {
   const input = value as Partial<MachineConfig> | null;
   if (!input || typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 80) throw new Error('Give the machine a name of 1–80 characters.');
-  if (!['ssh', 'forwarded'].includes(input.kind ?? '')) throw new Error('Choose SSH or an existing tunnel.');
+  if (!['ssh', 'tailscale', 'forwarded'].includes(input.kind ?? '')) throw new Error('Choose SSH, Tailscale or an existing tunnel.');
   const port = (value: unknown, minimum: number) => {
     if (!Number.isInteger(value) || Number(value) < minimum || Number(value) > 65535) throw new Error(`Use a port between ${minimum} and 65535.`);
     return Number(value);
   };
-  const host = typeof input.host === 'string' ? input.host.trim() : '';
-  const username = typeof input.username === 'string' ? input.username.trim() : '';
+  const host = input.kind === 'tailscale' ? tailscaleAddress(input.host) : typeof input.host === 'string' ? input.host.trim() : '';
+  const username = input.kind === 'tailscale' ? '' : typeof input.username === 'string' ? input.username.trim() : '';
   if (input.kind === 'ssh' && (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,252}$/.test(host)
     || (username && !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$/.test(username)))) throw new Error('Use an SSH hostname or config alias, and a username without spaces or shell syntax.');
   return { name: input.name.trim(), kind: input.kind as MachineConfig['kind'], host, username,
@@ -57,7 +68,7 @@ export function dashboardWorkspaces(local: readonly WorkspaceRecord[], machines:
   for (const machine of machines) if (machine.hostId) for (const item of selectedWorkspaces(machine)) all.push({ ...item,
     id: remoteWorkspaceId(machine.id, machine.hostId, item.id), hostId: machine.hostId,
     connectionId: machine.id, machineName: machine.name, online: machine.status === 'online', connectionError: machine.error,
-    connectionStatus: machine.status, connectionNeedsInput: !!machine.challenge, connectionRetryAt: machine.retryAt });
+    connectionStatus: machine.status, connectionNeedsInput: !!machine.challenge || !!machine.approval, connectionRetryAt: machine.retryAt });
   const positions = new Map(order.map((id, index) => [id, index]));
   return all.sort((a, b) => (positions.get(a.id) ?? order.length) - (positions.get(b.id) ?? order.length));
 }

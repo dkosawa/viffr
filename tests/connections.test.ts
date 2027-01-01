@@ -7,7 +7,7 @@ import { dashboardWorkspaces, remoteWorkspaceId, workspaceScope, parseMachine } 
 import { workspaceRequestTarget } from '../apps/web/src/connections/request.ts';
 import { sshArguments, sshCapability, sshExecutable } from '../apps/host/platform/ssh.ts';
 import { Connections } from '../apps/host/connections/manager.ts';
-import { remoteRequest } from '../apps/host/connections/transport.ts';
+import { loopbackEndpoint, remoteRequest, tailnetEndpoint } from '../apps/host/connections/transport.ts';
 import { servicePackage } from '../scripts/service-package.ts';
 const config = { name: 'Server', kind: 'ssh' as const, host: 'my-server', username: 'dev', sshPort: 2222, webPort: 5173, localPort: 5174 };
 test('identical workspace IDs on different hosts have distinct cache identities and route to their owner', () => {
@@ -50,8 +50,17 @@ test('SSH policy uses argument arrays, strict known-host checks and loopback-onl
   assert.equal(sshCapability('win32', 'C:\\Windows\\ssh.exe').available, true);
   assert.equal(sshCapability('linux', undefined).available, false);
 });
+test('Tailscale connections accept only a private .ts.net address and always use HTTPS', () => {
+  const parse = (host: string) => parseMachine({ name: 'Studio', kind: 'tailscale', host });
+  for (const host of ['studio.tail123.ts.net', 'https://studio.tail123.ts.net', 'https://Studio.tail123.ts.net/', 'studio.tail123.ts.net.', 'studio.tail123.ts.net:443']) assert.equal(parse(host).host, 'studio.tail123.ts.net', host);
+  assert.equal(parse('https://studio.tail123.ts.net:8443').host, 'studio.tail123.ts.net:8443');
+  for (const host of ['', 'studio', '100.64.0.1', 'http://studio.tail123.ts.net', 'studio.tail123.ts.net.evil.example', 'evil.example/studio.tail123.ts.net', 'user@studio.tail123.ts.net', 'studio.tail123.ts.net/path', 'studio.tail123.ts.net:0', 'studio.tail123.ts.net:70000', 'studio.tail123.ts.net\nevil'])
+    assert.throws(() => parse(host), /full Tailscale address/, host);
+  assert.deepEqual(tailnetEndpoint('studio.tail123.ts.net:8443'), { upstream: { hostname: 'studio.tail123.ts.net', port: 8443 }, host: 'studio.tail123.ts.net:8443', origin: 'https://studio.tail123.ts.net:8443', tailnet: true });
+  assert.equal(tailnetEndpoint('studio.tail123.ts.net').origin, 'https://studio.tail123.ts.net');
+});
 test('remote gateway cannot recursively access connections or escape its API allowlist', () => {
-  for (const path of ['/api/connections', '/api/files/../../connections', '/api/files/%2e%2e/connections', '//example.com/api/host', '/private', '/api/host\r\nInjected: yes']) assert.throws(() => remoteRequest(5174, 5173, path), /Unsupported/);
+  for (const path of ['/api/connections', '/api/files/../../connections', '/api/files/%2e%2e/connections', '//example.com/api/host', '/private', '/api/host\r\nInjected: yes']) assert.throws(() => remoteRequest(loopbackEndpoint(5174, 5173), path), /Unsupported/);
 });
 test('corrupt saved connections fail closed without rewriting data', t => {
   const root = mkdtempSync(join(tmpdir(), 'viffr-connections-')); t.after(() => rmSync(root, { recursive: true, force: true }));

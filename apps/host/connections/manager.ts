@@ -1,6 +1,7 @@
 import type { Writable } from 'node:stream';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readJson, writeJson } from '../storage.ts';
@@ -10,15 +11,20 @@ import { connectionId, parseMachine, parseWorkspaceSelection, workspaceScope } f
 import type { Machine, MachineConfig, MachineIndex } from '../../../packages/connections/index.ts';
 import { parseWorkspaces } from '../../../packages/workspace-state/index.ts';
 import type { WorkspaceIndex } from '../../../packages/workspace-state/index.ts';
-import { remoteRequest, validateRemotePath, RemoteUnavailableError } from './transport.ts';
+import { hostKeyHeaders, loopbackEndpoint, remoteRequest, requestHostAccess, tailnetEndpoint, validateRemotePath, RemoteUnavailableError } from './transport.ts';
 
-interface SavedMachine extends MachineConfig { id: string; enabled: boolean; hostId?: string; workspaces: Machine['workspaces']; selectedWorkspaceIds?: string[]; lastSeen?: string }
+interface SavedMachine extends MachineConfig { id: string; enabled: boolean; hostId?: string;
+  /** This host's own credential for one remote that requires approval. Never sent to a browser. */
+  hostKey?: string;
+  workspaces: Machine['workspaces']; selectedWorkspaceIds?: string[]; lastSeen?: string }
 interface State { version: 1; revision: number; machines: SavedMachine[]; order: string[] }
-interface Live { streams?: Set<Writable>; tunnel?: SshTunnel; pending?: Promise<void>; status: Machine['status']; error?: string; refreshed: number; needsReconnect?: boolean; retryAt?: number; failures?: number }
+interface Live { streams?: Set<Writable>; tunnel?: SshTunnel; pending?: Promise<void>; status: Machine['status']; error?: string; approval?: Machine['approval']; refreshed: number; needsReconnect?: boolean; retryAt?: number; failures?: number }
 export class ConnectionError extends Error {
   readonly status: number;
   constructor(message: string, status = 400) { super(message); this.status = status; }
 }
+/** The name a remote admin sees while approving this computer. */
+const computerName = () => hostname().replace(/[\x00-\x1f]/g, '').trim().slice(0, 40).trim() || 'Viffr host';
 export class Connections {
   private readonly path: string;
   private state?: State;
@@ -26,7 +32,9 @@ export class Connections {
   private closed = false;
   private readonly localHost: () => string;
   private readonly tunnel: (config: MachineConfig) => Promise<SshTunnel>;
-  constructor(root: string, localHost: () => string, tunnel = openSshTunnel) { this.path = join(root, 'connections.json'); this.localHost = localHost; this.tunnel = tunnel; }
+  private readonly tailnet: typeof tailnetEndpoint;
+  constructor(root: string, localHost: () => string, tunnel = openSshTunnel, tailnet = tailnetEndpoint) {
+    this.tailnet = tailnet; this.path = join(root, 'connections.json'); this.localHost = localHost; this.tunnel = tunnel; }
   private load() {
     if (this.state) return this.state;
     try {
@@ -38,6 +46,7 @@ export class Connections {
       for (const item of state.machines) {
         connectionId(item.id); parseMachine(item); parseWorkspaces(item.workspaces).forEach(workspace => connectionId(workspace.id));
         if (item.selectedWorkspaceIds !== undefined) parseWorkspaceSelection(item.selectedWorkspaceIds);
+        if (item.hostKey !== undefined && !/^[\w-]{43}$/.test(item.hostKey)) throw new Error('Invalid host key');
         if (ids.has(item.id) || typeof item.enabled !== 'boolean') throw new Error('Invalid machine');
         ids.add(item.id);
         if (item.hostId) { connectionId(item.hostId); if (hosts.has(item.hostId)) throw new Error('Duplicate host'); hosts.add(item.hostId); }
@@ -60,13 +69,16 @@ export class Connections {
     if (!value) { value = { status: 'offline', refreshed: 0 }; this.live.set(id, value); }
     return value;
   }
+  private endpoint(item: SavedMachine, live: Live) {
+    return item.kind === 'tailscale' ? this.tailnet(item.host) : loopbackEndpoint(live.tunnel?.port ?? item.localPort, item.webPort);
+  }
   index(): MachineIndex {
     const state = this.load();
     for (const item of state.machines) if (item.enabled && !this.closed) void this.refresh(item.id);
-    return { version: 1, revision: state.revision, order: [...state.order], ssh: managedSshCapability(), machines: state.machines.map(item => {
+    return { version: 1, revision: state.revision, order: [...state.order], ssh: managedSshCapability(), machines: state.machines.map(({ hostKey: _hostKey, ...item }) => {
       const live = this.runtime(item.id);
       return { ...item, selectedWorkspaceIds: item.selectedWorkspaceIds ? [...item.selectedWorkspaceIds] : undefined,
-        workspaces: item.workspaces.map(workspace => ({ ...workspace })), status: item.enabled ? live.status : 'disconnected', error: live.error, challenge: live.tunnel?.challenge?.(), retryAt: live.retryAt };
+        workspaces: item.workspaces.map(workspace => ({ ...workspace })), status: item.enabled ? live.status : 'disconnected', error: live.error, challenge: live.tunnel?.challenge?.(), approval: live.approval, retryAt: live.retryAt };
     }) };
   }
   add(value: unknown) {
@@ -139,7 +151,7 @@ export class Connections {
           if (!current()) { await tunnel.close(); return; }
           live.tunnel = tunnel;
         }
-        const port = live.tunnel?.port ?? item.localPort;
+        const endpoint = this.endpoint(item, live);
         let deadline = Date.now() + 15000;
         const signInDeadline = Date.now() + 5 * 60000;
         let host;
@@ -148,16 +160,37 @@ export class Connections {
           if (live.tunnel?.error()) throw new Error(live.tunnel.error());
           if (Date.now() >= signInDeadline) throw new Error('SSH sign-in timed out. Choose Reconnect to try again.');
           if (live.tunnel?.challenge?.()) { deadline = Date.now() + 15000; await delay(250); continue; }
-          try { host = await remoteRequest(port, item.webPort, '/api/host', 'GET', undefined, undefined, 1500); break; }
+          try { host = await remoteRequest(endpoint, '/api/host', 'GET', undefined, undefined, endpoint.tailnet ? 10000 : 1500, item.hostKey); break; }
           catch (error) {
             if (item.kind !== 'ssh') throw error;
             if (Date.now() >= deadline) throw error;
             await delay(250);
           }
         }
+        if (!current()) return;
+        const access = host.value as { loginRequired?: boolean; hostApproval?: number } | null;
+        if (host.status === 200 && host.marker === '1' && access?.loginRequired === true) {
+          if (access.hostApproval !== 1) throw new Error('That computer only accepts approved devices, and its Viffr version cannot approve other computers. Update Viffr there, then reconnect.');
+          if (!item.hostKey) {
+            item.hostKey = randomBytes(32).toString('base64url');
+            try { this.save(); } catch (error) { delete item.hostKey; throw error; }
+          }
+          const reply = await requestHostAccess(endpoint, item.hostKey, computerName());
+          if (!current()) return;
+          if (reply.status >= 500) throw new RemoteUnavailableError('The remote Viffr service is temporarily unavailable. Retrying automatically.');
+          const answer = reply.value as { approved?: boolean; code?: string; error?: string } | null;
+          if (reply.status === 200 && typeof answer?.code === 'string' && /^\d{8}$/.test(answer.code)) {
+            // Keep the signed-in tunnel open and ask again until an admin there approves the code.
+            live.approval = { code: answer.code }; live.status = 'connecting'; live.error = undefined; live.failures = 0;
+            live.retryAt = Date.now() + 3000; live.tunnel?.ready?.();
+            return;
+          }
+          if (reply.status !== 200 || answer?.approved !== true) throw new Error(answer?.error ?? 'That computer did not accept this connection.');
+          host = await remoteRequest(endpoint, '/api/host', 'GET', undefined, undefined, 10000, item.hostKey);
+        }
         if (host.status >= 500) throw new RemoteUnavailableError('The remote Viffr service is temporarily unavailable. Retrying automatically.');
         if (host.status !== 200 || host.marker !== '1' || (host.value as { connectionProtocol?: number })?.connectionProtocol !== 1) throw new Error('Update the remote Viffr service: it must support machine connections (protocol 1).');
-        const reply = await remoteRequest(port, item.webPort, '/api/workspace-state/catalog', 'GET', undefined, item.hostId);
+        const reply = await remoteRequest(endpoint, '/api/workspace-state/catalog', 'GET', undefined, item.hostId, undefined, item.hostKey);
         if (reply.status >= 500) throw new RemoteUnavailableError('The remote workspace catalog is temporarily unavailable. Retrying automatically.');
         if (reply.status !== 200) throw new Error((reply.value as { error?: string })?.error ?? 'Cannot read the remote workspace catalog.');
         const catalog = reply.value as WorkspaceIndex;
@@ -173,10 +206,10 @@ export class Connections {
         const previous = { hostId: item.hostId, workspaces: item.workspaces, lastSeen: item.lastSeen };
         item.hostId = catalog.hostId; item.workspaces = workspaces; item.lastSeen = new Date().toISOString();
         try { this.save(); } catch (error) { Object.assign(item, previous); throw error; }
-        live.status = 'online'; live.error = undefined; live.failures = 0; live.tunnel?.ready?.();
+        live.status = 'online'; live.error = undefined; live.approval = undefined; live.failures = 0; live.tunnel?.ready?.();
       } catch (error) {
         if (current()) {
-          live.status = 'offline'; live.error = error instanceof Error ? error.message : String(error);
+          live.status = 'offline'; live.approval = undefined; live.error = error instanceof Error ? error.message : String(error);
           const retry = error instanceof RemoteUnavailableError || !!(live.tunnel?.error() && live.tunnel.retryable?.());
           live.needsReconnect = !retry;
           if (retry) {
@@ -196,7 +229,8 @@ export class Connections {
     const item = this.machine(id), live = this.runtime(id);
     if (!item.enabled || !item.hostId || live.status !== 'online' || live.tunnel?.error()) throw new ConnectionError('Remote machine is offline.', 503);
     if (connectionId(hostId) !== item.hostId) throw new ConnectionError('This workspace belongs to a different remote host.', 409);
-    return { port: live.tunnel?.port ?? item.localPort, webPort: item.webPort, track(socket: Writable) {
+    const { upstream, host, origin } = this.endpoint(item, live);
+    return { upstream, headers: { host, origin, ...hostKeyHeaders(item.hostKey) }, track(socket: Writable) {
       (live.streams ??= new Set()).add(socket); socket.once('close', () => live.streams?.delete(socket));
     } };
   }
@@ -208,7 +242,9 @@ export class Connections {
     const live = this.runtime(id);
     if (live.status !== 'online' || live.tunnel?.error()) throw new ConnectionError(live.error ?? 'Remote machine is offline. Reconnect from the dashboard.', 503);
     try {
-      const reply = await remoteRequest(live.tunnel?.port ?? item.localPort, item.webPort, path, method, input, hostId);
+      const reply = await remoteRequest(this.endpoint(item, live), path, method, input, hostId, undefined, item.hostKey);
+      // Approval was withdrawn. The next refresh asks for it again or reports that it is disabled.
+      if (reply.status === 401) throw new Error('That computer no longer accepts this connection. Checking access again.');
       // Creating a workspace explicitly connects that new workspace to this dashboard.
       if (method === 'POST' && path === '/api/workspace-state/create' && reply.status === 200 && item.selectedWorkspaceIds !== undefined) {
         const created = (reply.value as { created?: { id?: string } })?.created?.id;

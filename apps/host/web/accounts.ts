@@ -15,6 +15,8 @@ export type Scope = 'all' | 'created' | 'selected';
 const scopes: readonly Scope[] = ['all', 'created', 'selected'];
 export interface Device {
   id: string; name: string; key: string;
+  /** Another Viffr host that opens this one's workspaces. It never manages devices. Omitted for browsers. */
+  kind?: 'host';
   /** Admins have full rights: every workspace, no approval gate, and device management. */
   admin?: boolean;
   scope: Scope;
@@ -55,6 +57,12 @@ function cookie(req: IncomingMessage, name: string, value?: string, age?: number
     (remote(req) ? '; Secure' : '') + (age === undefined ? '' : '; Max-Age=' + age);
   return req.headers.cookie?.split(';').map(s => s.trim()).find(s => s.startsWith(prefix))?.slice(prefix.length) ?? '';
 }
+/** Registry key for another Viffr host's credential. Only its digest is stored, in a namespace browsers cannot use.
+ * Like a browser's, an approval covers one route: through Tailscale, or on this computer through SSH. */
+function hostKey(req: IncomingMessage) {
+  const secret = req.headers['x-viffr-host-key'];
+  return typeof secret === 'string' && /^[\w-]{43}$/.test(secret) ? digest((remote(req) ? 'private-host:' : 'host:') + secret) : undefined;
+}
 function reply(res: ServerResponse, status: number, data: object) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(data));
 }
@@ -74,7 +82,8 @@ function migrate(value: unknown): Registry {
 export class BrowserAccounts {
   private file: string;
   private registry: Registry;
-  private pending = new Map<string, { name: string; key: string; expires: number }>();
+  private pending = new Map<string, { name: string; key: string; kind?: 'host'; expires: number }>();
+  private hostSockets = new Map<string, Set<Duplex>>();
   private sessions = new Map<string, Session>();
   private requests: Request[] = [];
   private deliver?: Deliver;
@@ -88,6 +97,7 @@ export class BrowserAccounts {
     if (registry.version !== 2 || !Array.isArray(devices)
       || devices.some(d => !validName.test(d.name) || !/^[a-f0-9]{64}$/.test(d.key) || !scopes.includes(d.scope))
       || new Set(devices.map(d => d.id)).size !== devices.length || new Set(devices.map(d => d.key)).size !== devices.length
+      || devices.some(d => d.kind !== undefined && (d.kind !== 'host' || d.admin))
       || (devices.length && !devices.some(d => d.admin))) throw new Error('Invalid Viffr devices file.');
     this.registry = registry;
     if ((readJson(file) as { version?: number } | null)?.version === 1) writeJson(file, registry);
@@ -109,17 +119,61 @@ export class BrowserAccounts {
     const device = session && this.device(session.id);
     return session && device && !device.disabled && session.remote === remote(req) ? session : undefined;
   }
+  /** An approved Viffr host, identified by its own key on every request instead of a browser session. */
+  linkedHost(req: IncomingMessage) {
+    const key = hostKey(req);
+    const device = key && this.registry.devices.find(d => d.kind === 'host' && d.key === key);
+    return device && !device.disabled ? device : undefined;
+  }
+  /** Keeps a linked host's terminal stream so disabling or removing that host closes it. */
+  trackHost(id: string, socket: Duplex) {
+    const sockets = this.hostSockets.get(id) ?? new Set();
+    this.hostSockets.set(id, sockets.add(socket));
+    socket.once('close', () => sockets.delete(socket));
+  }
+  /** Returns the code an admin enters to approve this key, or undefined when too many are waiting. */
+  private requestCode(name: string, key: string, kind?: 'host') {
+    for (const [code, item] of this.pending) {
+      if (item.expires <= this.now()) this.pending.delete(code);
+      else if (item.key === key) { item.name = name; return code; }
+    }
+    if (this.pending.size >= 128) return undefined;
+    let code: string;
+    do { code = String(randomInt(10000000, 100000000)); } while (this.pending.has(code));
+    this.pending.set(code, { name, key, kind, expires: this.now() + 600000 });
+    return code;
+  }
+  /** Another host asks for access. It repeats this request until an admin approves the code it shows. */
+  private async requestHost(req: IncomingMessage, res: ServerResponse) {
+    const fail = (status: number, error: string) => reply(res, status, { error });
+    const key = hostKey(req);
+    // Hosts are not browsers: a web page's request always carries an Origin here.
+    // The private gateway has already required its own exact Origin from everyone.
+    if (req.method !== 'POST' || !key || (req.headers.origin && !remote(req))) return fail(403, 'Invalid host request.');
+    const input = await body(req, 65536);
+    if (!this.registry.devices.length) return fail(403, 'First open Viffr on that computer and set up its first device.');
+    const device = this.registry.devices.find(d => d.key === key);
+    if (device) return device.disabled ? fail(403, 'An admin on that computer has disabled this connection.') : reply(res, 200, { approved: true });
+    const name = typeof input.name === 'string' ? input.name.trim() : '';
+    if (!validName.test(name)) return fail(400, 'Use a computer name of 1–40 characters.');
+    const code = this.requestCode(name, key, 'host');
+    return code ? reply(res, 200, { code }) : fail(429, 'Too many devices are waiting for approval on that computer. Try again later.');
+  }
   private persisted = 0;
   /** Records that a device is in use. Saved at most every five minutes. */
   touch(req: IncomingMessage, id: string) {
     const device = this.device(id);
     if (!device) return;
     device.lastSeen = this.now(); device.lastVia = remote(req) ? 'tailscale' : 'local';
-    device.browser = browserName(req.headers['user-agent']);
+    if (device.kind !== 'host') device.browser = browserName(req.headers['user-agent']);
     if (this.now() - this.persisted > 300000) { this.persisted = this.now(); writeJson(this.file, this.registry); }
   }
   private save(next: Registry) { writeJson(this.file, next); this.registry = next; }
-  private revokeDevice(id: string) { for (const [key, session] of this.sessions) if (session.id === id) this.revoke(key); }
+  private revokeDevice(id: string) {
+    for (const [key, session] of this.sessions) if (session.id === id) this.revoke(key);
+    for (const socket of this.hostSockets.get(id) ?? []) socket.destroy();
+    this.hostSockets.delete(id);
+  }
   private revoke(key: string) {
     const session = this.sessions.get(key);
     if (!session) return;
@@ -127,7 +181,10 @@ export class BrowserAccounts {
     clearTimeout(session.timer);
     for (const socket of session.sockets) socket.destroy();
   }
-  close() { for (const key of this.sessions.keys()) this.revoke(key); }
+  close() {
+    for (const key of this.sessions.keys()) this.revoke(key);
+    for (const id of this.hostSockets.keys()) this.revokeDevice(id);
+  }
   private status(session: Session) {
     const d = this.device(session.id)!;
     return { id: d.id, name: d.name, admin: !!d.admin, tag: session.tag,
@@ -135,10 +192,12 @@ export class BrowserAccounts {
       approval: this.gated(d.id), feedback: d.feedback };
   }
   private view(d: Device) {
-    return { id: d.id, name: d.name, admin: !!d.admin, scope: d.scope, workspaces: d.workspaces ?? [], created: d.created ?? [],
+    return { id: d.id, kind: d.kind, name: d.name, admin: !!d.admin, scope: d.scope, workspaces: d.workspaces ?? [], created: d.created ?? [],
       approval: !!d.approval, ...(autoApprovalActive(d.autoApprove, this.now()) ? { autoApprove: d.autoApprove } : {}),
       enabled: !d.disabled, approvedAt: d.approvedAt, lastSeen: d.lastSeen, lastVia: d.lastVia, browser: d.browser,
-      sessions: [...this.sessions.values()].filter(s => s.id === d.id).length,
+      // Hosts have no session. They check in every few seconds while their dashboard is open.
+      sessions: d.kind === 'host' ? Number(!!this.hostSockets.get(d.id)?.size || this.now() - (d.lastSeen ?? 0) < 60000)
+        : [...this.sessions.values()].filter(s => s.id === d.id).length,
       waiting: this.requests.filter(r => r.device === d.id).length };
   }
   /** Applies an admin's change to a device. Returns an error message, or ''. */
@@ -159,6 +218,7 @@ export class BrowserAccounts {
     }
     if (input.admin !== undefined) {
       if (typeof input.admin !== 'boolean') return 'Invalid admin setting.';
+      if (input.admin && device.kind === 'host') return 'Another Viffr host cannot be an admin device.';
       if (!input.admin && device.admin && next.devices.filter(d => d.admin).length === 1) return 'Keep at least one admin device.';
       if (!input.admin && device.id === self) return 'Another admin device must remove your admin rights.';
       device.admin = input.admin || undefined;
@@ -193,6 +253,7 @@ export class BrowserAccounts {
     return '';
   }
   async handle(req: IncomingMessage, res: ServerResponse) {
+    if (req.url === '/api/auth/host') return this.requestHost(req, res);
     const session = this.session(req);
     const fail = (status: number, error: string) => reply(res, status, { error });
     if (req.method === 'GET' && req.url === '/api/auth/status') {
@@ -258,11 +319,11 @@ export class BrowserAccounts {
         const name = typeof input.name === 'string' && input.name.trim() ? input.name.trim() : item.name;
         if (!validName.test(name)) return fail(400, 'Use a device name of 1–40 characters.');
         if (!this.registry.devices.some(d => d.key === item.key)) {
-          const scope = scopes.includes(input.scope as Scope) ? input.scope as Scope : 'created';
-          this.save({ ...this.registry, devices: [...this.registry.devices, { id: randomBytes(6).toString('hex'), name, key: item.key, scope, approvedAt: this.now() }] });
+          const scope = item.kind === 'host' ? 'all' : scopes.includes(input.scope as Scope) ? input.scope as Scope : 'created';
+          this.save({ ...this.registry, devices: [...this.registry.devices, { id: randomBytes(6).toString('hex'), name, key: item.key, ...(item.kind ? { kind: item.kind } : {}), scope, approvedAt: this.now() }] });
         }
         this.pending.delete(String(input.code));
-        return reply(res, 200, { approved: true });
+        return reply(res, 200, { approved: true, kind: item.kind });
       }
       return fail(admin ? 409 : 403, admin ? 'Log out before logging in again.' : 'Only an admin device can do that.');
     }
@@ -282,14 +343,8 @@ export class BrowserAccounts {
     if (!device) {
       const name = typeof input.name === 'string' ? input.name.trim() : '';
       if (!name || !validName.test(name)) return fail(400, 'Give this device a name of 1–40 characters.');
-      for (const [code, item] of this.pending) {
-        if (item.expires <= this.now()) this.pending.delete(code);
-        else if (item.key === key) { item.name = name; res.setHeader('set-cookie', headers); return reply(res, 200, { code }); }
-      }
-      if (this.pending.size >= 128) return fail(429, 'Too many pending devices. Try again later.');
-      let code: string;
-      do { code = String(randomInt(10000000, 100000000)); } while (this.pending.has(code));
-      this.pending.set(code, { name, key, expires: this.now() + 600000 });
+      const code = this.requestCode(name, key);
+      if (!code) return fail(429, 'Too many pending devices. Try again later.');
       res.setHeader('set-cookie', headers);
       return reply(res, 200, { code });
     }
