@@ -26,17 +26,17 @@ Work across machines from the desktop app, a browser or your phone.
 service that runs your workspaces. Open the app once to set up the service.
 You can then use the same dashboard in the app or at [localhost:5173](http://localhost:5173).
 
-[Browse downloads on viffr.com](https://viffr.com/#download) · [Alpha 2 release and SHA-256 checksums](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.2) · [All releases](https://github.com/dkosawa/viffr-releases/releases)
+[Browse downloads on viffr.com](https://viffr.com/#download) · [Alpha 3 release and SHA-256 checksums](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.3) · [All releases](https://github.com/dkosawa/viffr-releases/releases)
 
 | Computer | Desktop · recommended | Service · browser only | Remote host |
 | --- | --- | --- | --- |
-| macOS 15+ · Apple silicon | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-mac-arm64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-darwin-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-darwin-arm64.tar.gz) |
-| macOS 15+ · Intel | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-mac-x64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-darwin-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-darwin-x64.tar.gz) |
-| Windows 11 · Intel or AMD x64 | [Desktop .exe](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-win-x64.exe) | [Browser ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-win32-x64.zip) | [Headless ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-win32-x64.zip) |
-| Ubuntu 24.04 · Intel or AMD x64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-linux-amd64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-linux-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-linux-x64.tar.gz) |
-| Ubuntu 24.04 · ARM64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-desktop-0.1.0-alpha.2-linux-arm64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-0.1.0-alpha.2-linux-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.2/viffr-service-0.1.0-alpha.2-linux-arm64.tar.gz) |
+| macOS 15+ · Apple silicon | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-desktop-0.1.0-alpha.3-mac-arm64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-0.1.0-alpha.3-darwin-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-service-0.1.0-alpha.3-darwin-arm64.tar.gz) |
+| macOS 15+ · Intel | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-desktop-0.1.0-alpha.3-mac-x64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-0.1.0-alpha.3-darwin-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-service-0.1.0-alpha.3-darwin-x64.tar.gz) |
+| Windows 11 · Intel or AMD x64 | [Desktop .exe](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-desktop-0.1.0-alpha.3-win-x64.exe) | [Browser ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-0.1.0-alpha.3-win32-x64.zip) | [Headless ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-service-0.1.0-alpha.3-win32-x64.zip) |
+| Ubuntu 24.04 · Intel or AMD x64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-desktop-0.1.0-alpha.3-linux-amd64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-0.1.0-alpha.3-linux-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-service-0.1.0-alpha.3-linux-x64.tar.gz) |
+| Ubuntu 24.04 · ARM64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-desktop-0.1.0-alpha.3-linux-arm64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-0.1.0-alpha.3-linux-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.3/viffr-service-0.1.0-alpha.3-linux-arm64.tar.gz) |
 
-These are **0.1.0-alpha.2** packages. Linux is the primary platform. macOS and Windows hosting are experimental. Back up important work before upgrading.
+These are **0.1.0-alpha.3** packages. Linux is the primary platform. macOS and Windows hosting are experimental. Back up important work before upgrading.
 
 ### Which download do I need?
 
@@ -45,8 +45,9 @@ These are **0.1.0-alpha.2** packages. Linux is the primary platform. macOS and W
 - **Remote host** (`viffr-service-…` archive) runs terminals and stores files on another machine. It has no local web dashboard. Connect it through **Machines** on a computer running Desktop or the browser package. See [remote machines](docs/remote-machines.md).
 
 All three include Node.js, the terminal runtime and built-in English dictation.
-Install Git and your preferred AI command-line tools separately on each machine
-where you use them. Sign in with each tool’s own account.
+Install Git separately on each machine where you use it. If Codex, Claude Code,
+Antigravity or Grok is missing, choose it in **Add terminal** and Viffr walks you
+through installing it. Sign in with each tool’s own account.
 
 ### Install Desktop
 
@@ -56,7 +57,7 @@ Choose the file for your computer above. Before installing, [verify the download
 | --- | --- |
 | macOS | Check **Apple menu → About This Mac** for your chip. Open the `.dmg`, drag Viffr to Applications and launch it. This preview is ad-hoc signed and has no Apple notarization. |
 | Windows | Run the `.exe` as your regular user and open Viffr from Start. Windows may warn about the unsigned installer. |
-| Ubuntu | Run `uname -m` to check your processor. Choose x64 for `x86_64` or ARM64 for `aarch64`. In the download folder run `sudo apt install ./viffr-desktop-0.1.0-alpha.2-linux-*.deb`, then open Viffr from Applications as your regular user. |
+| Ubuntu | Run `uname -m` to check your processor. Choose x64 for `x86_64` or ARM64 for `aarch64`. In the download folder run `sudo apt install ./viffr-desktop-0.1.0-alpha.3-linux-*.deb`, then open Viffr from Applications as your regular user. |
 
 On the dashboard, select **+ New workspace**, name your project and open a shell or an installed agent. Closing the window leaves terminals running while the computer stays on and the user session remains active.
 
@@ -70,7 +71,7 @@ For the headless package, add the machine from your other dashboard.
 
 ### Verify your download
 
-Download the matching `.sha256` file from the [release page](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.2) into the same folder. Replace `FILE` with the full name of the installer or archive, including its extension.
+Download the matching `.sha256` file from the [release page](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.3) into the same folder. Replace `FILE` with the full name of the installer or archive, including its extension.
 
 - On Linux, run `sha256sum -c FILE.sha256`.
 - On macOS, run `shasum -a 256 -c FILE.sha256`.
