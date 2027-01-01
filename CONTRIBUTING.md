@@ -1,5 +1,10 @@
 # Contributing
 
+**Feature requests, bug reports and even a quick “this looks odd” are welcome.**
+[Open an issue](https://github.com/dkosawa/viffr-releases/issues/new) and tell us what you saw or what you’d like Viffr to do.
+No code, pull request or proposed fix needed. If you can share steps to reproduce
+a problem, they help, but it’s fine if you only saw it once.
+
 Vibe-coded improvements and bug fixes are welcome. We appreciate AI-generated
 and AI-assisted pull requests. Review the result, test it and describe what
 you verified. The same quality and licensing standards apply to every patch.

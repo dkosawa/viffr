@@ -185,12 +185,17 @@ doesn't stop it. The interface is React and TypeScript. Read the
 
 ## Contributing
 
+**Feature requests, bug reports and even a quick “this looks odd” are welcome.**
+[Open an issue](https://github.com/dkosawa/viffr-releases/issues/new) and tell us what you saw or what you’d like Viffr to do.
+No code, pull request or proposed fix needed. If you can share steps to reproduce
+a problem, they help, but it’s fine if you only saw it once.
+
 **Vibe-coded improvements and bug fixes are greatly appreciated.** We welcome
 AI-generated and AI-assisted pull requests. Please review the code, test it
 and tell us what changed for the user, how you tested it and which platforms
 you tried. A small fix with a clear example is a great first contribution.
 
-[Report a bug or suggest a feature](https://github.com/dkosawa/viffr/issues/new/choose) · [Contribution guide](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
+[Contribution guide](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
 
 ### Run from source
 
