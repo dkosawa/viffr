@@ -9,6 +9,8 @@ import { dirname, isAbsolute, join, resolve, win32 } from 'node:path';
 import { promisify } from 'node:util';
 import { distributionLayout, releaseTarget } from './distribution.ts';
 import type { ServiceConfig } from '../service/config.ts';
+export { takeStartupChoice, configureStartup, usesBootTask } from './windows-startup.ts';
+export { servicePaths } from './service.ts';
 import { servicePaths } from './service.ts';
 
 const exec = promisify(execFile);

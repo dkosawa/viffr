@@ -32,6 +32,11 @@ standalone archive. The service starts immediately and at future sign-ins.
 The release stays in the `releases` directory beside Viffr's data directory.
 Keep that copy in place. Removing Desktop leaves the service installed.
 
+On Windows, choose **Personal** for sign-in startup or **Always On** for
+boot startup on a trusted PC. Open Desktop after installing to finish setup.
+Press **Alt** and select **Viffr → Windows startup** to change it later.
+See [Windows startup modes](windows-hosting.md#windows-startup-modes).
+
 ## Service updates
 
 In builds after Alpha 4, open Desktop to automatically update an older registered

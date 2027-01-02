@@ -5,6 +5,7 @@ import { win32, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { runtimeSelection } from './runtime.ts';
+import { usesBootTask, windowsStartup } from './windows-startup.ts';
 import { windowsPrivatePath } from './windows.ts';
 
 export function windowsServicePaths(home: string, env: NodeJS.ProcessEnv) {
@@ -88,6 +89,13 @@ export async function windowsServiceManager(action: 'daemon-reload' | 'enable' |
     await promisify(execFile)(win32.join(systemRoot, 'System32', 'reg.exe'), ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'Viffr', '/t', 'REG_SZ', '/d', expected, '/f'], { windowsHide: true, timeout: 10000 });
   }
   if (await running(context)) return 'Viffr is already running.';
+  if (usesBootTask(paths) && await windowsStartup(paths, 'start') === 'always-on') {
+    for (let i = 0; i < 200; i++) {
+      if (await running(context, true)) return 'Viffr is running through Windows Task Scheduler.';
+      await delay(100);
+    }
+    throw new Error('The Always On task did not start Viffr. Check Task Scheduler and your Windows account password.');
+  }
   windowsPrivatePath(paths.logs, 'ensure-private-directory', context.source);
   const log = openSync(join(paths.logs, 'server.log'), 'a');
   try {

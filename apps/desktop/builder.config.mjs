@@ -42,6 +42,6 @@ export function builderConfig({ productName, version, bundleService }) {
       hardenedRuntime: false,
     },
     win: { target: ['nsis'], icon: 'build/icon.png' },
-    nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, shortcutName: productName },
+    nsis: { include: 'installer/windows-startup.nsh', oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, shortcutName: productName },
   };
 }

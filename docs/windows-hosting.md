@@ -68,12 +68,52 @@ The native executable forwards argument arrays and MCP stdio directly to the
 registered Node executable. It does not invoke a command shell. Use its full
 path in MCP client configuration or add its directory to your user PATH.
 
-`enable` writes the current user's `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
-value named `Viffr`. Startup runs within that user's login session, not as a
-Windows service account. **Sign-out and reboot can end live terminals.** There
-is no unattended boot or sign-out persistence promise. To disable future
-sign-in startup, disable Viffr in Windows Startup apps; `stop` only stops the
-current host.
+## Windows startup modes
+
+Choose a mode in the Windows Desktop installer. When upgrading, **Keep my
+current startup setting** is selected by default. Silent installs preserve the
+current choice. Open Desktop after installing to finish setup. To change the
+setting later, press **Alt** and choose **Viffr → Windows startup**.
+
+| Mode | What happens | Best for |
+| --- | --- | --- |
+| **Personal** (default) | Viffr starts at sign-in. Closing Desktop leaves the service running. Signing out can end your sessions. | A PC you normally use while signed in |
+| **Always On** (preview) | Windows Task Scheduler starts the host under your usual Windows account at boot, before interactive sign-in. The host runs in a separate session through sign-out. | A dedicated, trusted PC that you reach from another device |
+
+**Use Always On only on a trusted machine.** Local accounts that can access
+the loopback dashboard may be able to run commands as you while you're signed
+out. Review [security and device access](../SECURITY.md) first. Neither option
+enables remote access. Set up [private access](remote-machines.md) separately
+and keep the PC awake. For Tailscale, [enable unattended mode](https://tailscale.com/kb/1088/run-unattended)
+on Windows if you need to reach the machine before signing in.
+
+1. Choose **Always On** and launch Viffr as your regular user. Confirm **Set up
+   Always On** in Desktop. Approve the administrator prompt for Windows Task Scheduler.
+2. Enter the **Windows account password** in the separate Windows prompt. A
+   Hello PIN cannot be used here. Windows manages the task credentials.
+   Viffr never reads them. Passwordless accounts and policies that prohibit
+   batch logon may require Personal mode.
+3. Wait for Desktop to confirm the change. Save your work and restart the PC
+   when convenient. A restart ends live terminals in both modes. Switching the
+   startup setting leaves the current service running.
+4. At the Windows sign-in screen, use a previously connected device to open
+   your private dashboard URL and start a new terminal. Check the same terminal
+   again after signing in and signing out. Tools that require a desktop prompt
+   or mapped drives may behave differently before sign-in.
+
+The scheduled task is named `Viffr-AlwaysOn-<Windows user SID>`. You can inspect
+its Last Run Result in Task Scheduler. The task uses limited permissions and
+runs the registered launcher in the foreground. Viffr does not install a
+LocalSystem service. The usual per-user startup entry remains in place.
+If your password changes, switch back to Personal and set up Always On again.
+Switch to Personal before removing Viffr if you want to remove the boot task.
+Removing Desktop alone leaves the service and its startup configuration in place.
+
+For a new Alpha 6 launcher, use `viffr.exe startup status`, `viffr.exe startup
+always-on` or `viffr.exe startup personal`. For a Desktop upgrade from an
+earlier release, use the Desktop menu first. Enabling Always On updates the
+installed launcher script if needed. The launcher keeps the original Node
+executable and data directory.
 
 ## Runtime and filesystem guarantees
 

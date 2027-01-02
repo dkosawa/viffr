@@ -117,8 +117,8 @@ acceptance work.
 - macOS: process ownership/containment and cleanup, LaunchAgent lifecycle validation, Unix
   socket path-length handling, and real disconnect/restart/cleanup tests.
 - Windows: real sign-in and interactive browser acceptance, safe npm CLI shim
-  launching, and signed installer distribution. Hosting runs in a user login
-  session; unattended boot/sign-out persistence is not implemented.
+  launching, and signed installer distribution. The optional Always On scheduled
+  task needs manual credential, boot and sign-out acceptance.
 - Files: native UNC network-share, case-sensitive volume and lock acceptance.
   Browser drive/UNC helpers are independent of browser OS; host operations use
   native `node:path` and preserve permission failures.

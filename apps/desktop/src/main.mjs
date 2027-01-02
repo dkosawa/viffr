@@ -44,6 +44,43 @@ function confirmUnsavedClose(event) {
 }
 
 const setupModule = join(process.resourcesPath, 'desktop-service.mjs');
+const windowsInstaller = process.platform === 'win32' && app.isPackaged && existsSync(setupModule);
+let startupBusy = false;
+async function chooseStartup(installer = false) {
+  if (!windowsInstaller || startupBusy) return;
+  startupBusy = true;
+  try {
+    const { servicePaths, takeStartupChoice, configureStartup, usesBootTask } = await import(pathToFileURL(setupModule).href);
+    const paths = servicePaths();
+    const requested = installer ? await takeStartupChoice() : undefined;
+    if (installer && (!requested || (requested === 'personal' && !usesBootTask(paths)))) return;
+    const current = await configureStartup(paths, 'status');
+    if (requested === current) return;
+    const boot = current === 'personal';
+    const choice = await dialog.showMessageBox(window, {
+      type: boot ? 'warning' : 'question',
+      message: boot ? 'Switch from Personal to Always On?' : 'Switch from Always On to Personal?',
+      detail: [
+        'Personal starts Viffr when you sign in. Signing out can end your sessions.',
+        'Always On starts Viffr at boot under your Windows account and stays available after sign-out. Use only on a trusted PC. Other local users may be able to access your workspaces and terminals.',
+        boot ? 'Approve Task Scheduler, then enter your Windows account password in the separate Windows prompt. A PIN won’t work. Windows stores the credentials for this task.' :
+          'Windows will ask for approval to remove the boot task. Your current service stays running.',
+        'The change takes effect at the next restart. Remote access still requires a separate connection and an awake PC.',
+      ].join('\n\n'),
+      buttons: [boot ? 'Set up Always On' : 'Use Personal', 'Cancel'], defaultId: 1, cancelId: 1,
+    });
+    if (choice.response !== 0) return;
+    await configureStartup(paths, boot ? 'always-on' : 'personal');
+    await dialog.showMessageBox(window, {
+      message: boot ? 'Always On is scheduled for the next Windows boot.' : 'Personal mode will start at your next sign-in.',
+      detail: 'Save your work before restarting. Restarting Windows ends live terminal sessions.',
+    });
+  } catch (error) {
+    await dialog.showMessageBox(window, { type: 'warning', message: 'Couldn’t confirm Windows startup settings',
+      detail: (error instanceof Error ? error.message : String(error)) + '\n\nYou can still use Desktop. Press Alt and choose Viffr → Windows startup to try again.' });
+  } finally { startupBusy = false; }
+}
+
 async function openLocal(port, progress) {
   if (!app.isPackaged || !existsSync(setupModule)) return connectLocal(port);
   const { ensureService, upgradeService } = await import(pathToFileURL(setupModule).href);
@@ -107,7 +144,11 @@ function createWindow() {
 }
 
 function applicationMenu() {
-  // macOS needs an application menu for standard shortcuts; other platforms get none.
+  // Changes originate only in the local installer or this native menu.
+  if (windowsInstaller) return Menu.buildFromTemplate([{ label: '&Viffr', submenu: [
+    { label: 'Windows startup…', click: () => void chooseStartup() },
+    { type: 'separator' }, { role: 'quit' },
+  ] }, { role: 'editMenu' }]);
   if (process.platform !== 'darwin') return null;
   return Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]);
 }
@@ -143,6 +184,7 @@ else {
         };
         await openLocal(validatePort(port), progress);
         selectedPort = port;
+        await chooseStartup(true);
         return { url: serviceUrl(port) };
       } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }
       finally { connecting = false; }

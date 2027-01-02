@@ -1,5 +1,6 @@
 import { windowsServicePaths, windowsServiceManager, windowsCommandLine, installWindowsCommand } from './windows-service.ts';
 import type { WindowsServiceContext } from './windows-service.ts';
+export { configureStartup } from './windows-startup.ts';
 export { windowsCommandLine } from './windows-service.ts';
 import { createServer } from 'node:net';
 import { createHash } from 'node:crypto';

@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { existsSync, realpathSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { servicePaths, assertServicePlatform, serviceUnit, serviceManager as platformServiceManager, installServiceCommand } from '../apps/host/platform/service.ts';
+import { servicePaths, configureStartup, assertServicePlatform, serviceUnit, serviceManager as platformServiceManager, installServiceCommand } from '../apps/host/platform/service.ts';
 import { mcpLaunch } from '../apps/host/service/mcp.ts';
 import { readConfig, writeConfig, verifyTarget, switchMode, selectedSource, serviceInterface } from '../apps/host/service/config.ts';
 import type { ServiceConfig } from '../apps/host/service/config.ts';
@@ -62,6 +62,7 @@ try {
   install                     Install the user service and stable viffr launcher
   enable                      Start now and automatically at user-manager startup
   start | stop | restart | status
+  startup always-on | personal | status   Windows only. Apply at next boot.
   mode development [--source CHECKOUT]
   mode release [--source RELEASE]
   tailscale --origin HTTPS_URL --login LOGIN [--gateway-port 5180]
@@ -96,6 +97,17 @@ All commands accept --config PATH. Development uses your real data. Stop old man
       console.log(`Configured development mode in ${configFile}. Data stays at ${dataDirectory}. No server was stopped or started.`);
     } else if (command === 'install') {
       await install();
+    } else if (command === 'startup') {
+      requireInstalledConfig();
+      const mode = positionals[1] ?? 'status';
+      if (mode !== 'status' && mode !== 'personal' && mode !== 'always-on') throw new Error('Choose personal, always-on or status.');
+      if (mode === 'always-on') {
+        verifyTarget(readConfig(configFile));
+        console.log('Only enable on a trusted PC. Other local users may be able to access your dashboard while you are signed out.');
+        console.log('Approve Windows Task Scheduler and enter your Windows account password in its separate prompt.');
+      }
+      const actual = await configureStartup(paths, mode);
+      console.log(actual === 'always-on' ? 'Always On: scheduled for Windows boot.' : 'Personal: no Viffr boot task.');
     } else if (command === 'mode') {
       requireInstalledConfig();
       const mode = positionals[1];

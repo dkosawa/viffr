@@ -319,8 +319,8 @@ validated; notifications are not implemented.
 Linux is the current headless deployment target. macOS service-only packages use
 the existing experimental LaunchAgent installation, which requires desktop login;
 they do not yet provide an unattended launch daemon installer. The native
-[Windows preview](windows-hosting.md) also requires a user login session.
-Neither platform promises unattended boot/sign-out persistence. The Windows
+[Windows preview](windows-hosting.md#windows-startup-modes) defaults to sign-in
+startup. Always On can start the host at boot with Windows Task Scheduler. The Windows
 runtime and local managed host have dedicated native tests; remote gateway
 and SSH acceptance must be verified separately.
 

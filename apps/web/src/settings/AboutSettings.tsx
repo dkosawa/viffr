@@ -42,6 +42,7 @@ export function AboutSettings() {
   return <section className="about-settings">
     <h3>About Viffr</h3>
     <p>Viffr Service provides this dashboard. Desktop opens it in a dedicated window.</p>
+    {client && v?.platform === 'win32' && <p>To choose when this PC starts Viffr, press <kbd>Alt</kbd> in Desktop and select <b>Viffr → Windows startup</b>.</p>}
     {error && <p role="alert">{error}</p>}
     {client?.desktop && v?.service && client.desktop !== v.service &&
       <p className="version-difference">Desktop and the service are running different releases.</p>}
