@@ -26,25 +26,25 @@ Work across machines from the desktop app, a browser or your phone.
 service that runs your workspaces. Open the app once to set up the service.
 You can then use the same dashboard in the app or at [localhost:5173](http://localhost:5173).
 
-[Browse downloads on viffr.com](https://viffr.com/#download) · [Alpha 5 release and SHA-256 checksums](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.5) · [All releases](https://github.com/dkosawa/viffr-releases/releases)
+[Browse downloads on viffr.com](https://viffr.com/#download) · [Alpha 6 release and SHA-256 checksums](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.6) · [All releases](https://github.com/dkosawa/viffr-releases/releases)
 
 | Computer | Desktop · recommended | Service · browser only | Remote host |
 | --- | --- | --- | --- |
-| macOS 15+ · Apple silicon | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-desktop-0.1.0-alpha.5-mac-arm64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-0.1.0-alpha.5-darwin-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-service-0.1.0-alpha.5-darwin-arm64.tar.gz) |
-| macOS 15+ · Intel | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-desktop-0.1.0-alpha.5-mac-x64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-0.1.0-alpha.5-darwin-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-service-0.1.0-alpha.5-darwin-x64.tar.gz) |
-| Windows 11 · Intel or AMD x64 | [Desktop .exe](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-desktop-0.1.0-alpha.5-win-x64.exe) | [Browser ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-0.1.0-alpha.5-win32-x64.zip) | [Headless ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-service-0.1.0-alpha.5-win32-x64.zip) |
-| Ubuntu 24.04 · Intel or AMD x64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-desktop-0.1.0-alpha.5-linux-amd64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-0.1.0-alpha.5-linux-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-service-0.1.0-alpha.5-linux-x64.tar.gz) |
-| Ubuntu 24.04 · ARM64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-desktop-0.1.0-alpha.5-linux-arm64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-0.1.0-alpha.5-linux-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.5/viffr-service-0.1.0-alpha.5-linux-arm64.tar.gz) |
+| macOS 15+ · Apple silicon | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-desktop-0.1.0-alpha.6-mac-arm64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-0.1.0-alpha.6-darwin-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-service-0.1.0-alpha.6-darwin-arm64.tar.gz) |
+| macOS 15+ · Intel | [Desktop .dmg](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-desktop-0.1.0-alpha.6-mac-x64.dmg) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-0.1.0-alpha.6-darwin-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-service-0.1.0-alpha.6-darwin-x64.tar.gz) |
+| Windows 11 · Intel or AMD x64 | [Desktop .exe](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-desktop-0.1.0-alpha.6-win-x64.exe) | [Browser ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-0.1.0-alpha.6-win32-x64.zip) | [Headless ZIP](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-service-0.1.0-alpha.6-win32-x64.zip) |
+| Ubuntu 24.04 · Intel or AMD x64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-desktop-0.1.0-alpha.6-linux-amd64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-0.1.0-alpha.6-linux-x64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-service-0.1.0-alpha.6-linux-x64.tar.gz) |
+| Ubuntu 24.04 · ARM64 | [Desktop .deb](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-desktop-0.1.0-alpha.6-linux-arm64.deb) | [Browser tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-0.1.0-alpha.6-linux-arm64.tar.gz) | [Headless tar.gz](https://github.com/dkosawa/viffr-releases/releases/download/v0.1.0-alpha.6/viffr-service-0.1.0-alpha.6-linux-arm64.tar.gz) |
 
-These are **0.1.0-alpha.5** packages. Linux is the primary platform. macOS and Windows hosting are experimental. Back up important work before upgrading.
+These are **0.1.0-alpha.6** packages. Linux is the primary platform. macOS and Windows hosting are experimental. Back up important work before upgrading.
 
-**New in Alpha 5** · Install Desktop and open it once to update an older local
-service automatically. Your workspaces, settings and live terminals stay in place.
-See [upgrading Viffr](#already-have-viffr) for details.
+**New in Alpha 6** · Choose when Windows starts Viffr. **Personal** starts
+at sign-in. **Always On** starts at boot through Windows Task Scheduler,
+so you can reach a dedicated PC before signing in and after signing out.
 
 ### Which download do I need?
 
-- **Desktop** (`viffr-desktop-…`) gives you a dedicated window, app icon and microphone access for dictation. It sets up the full local service at first launch and starts it at sign-in. Desktop also upgrades an older registered full service on this computer. Closing the window or removing the app leaves the service in place.
+- **Desktop** (`viffr-desktop-…`) gives you a dedicated window, app icon and microphone access for dictation. It sets up the full local service at first launch and normally starts it at sign-in. Desktop also upgrades an older registered full service on this computer. Closing the window or removing the app leaves the service in place.
 - **Viffr Service for browser use** (`viffr-…` archive) runs the same service and web dashboard without installing the desktop app. You can create workspaces, run agents, edit files, dictate prompts and connect other machines from your browser.
 - **Remote host** (`viffr-service-…` archive) runs terminals and stores files on another machine. It has no local web dashboard. Connect it through **Machines** on a computer running Desktop or the browser package. See [remote machines](docs/remote-machines.md).
 
@@ -60,10 +60,18 @@ Choose the file for your computer above. Before installing, [verify the download
 | Platform | Steps |
 | --- | --- |
 | macOS | Check **Apple menu → About This Mac** for your chip. Open the `.dmg`, drag Viffr to Applications and launch it. This preview is ad-hoc signed and has no Apple notarization. |
-| Windows | Run the `.exe` as your regular user and open Viffr from Start. Windows may warn about the unsigned installer. |
-| Ubuntu | Run `uname -m` to check your processor. Choose x64 for `x86_64` or ARM64 for `aarch64`. In the download folder run `sudo apt install ./viffr-desktop-0.1.0-alpha.5-linux-*.deb`, then open Viffr from Applications as your regular user. |
+| Windows | Run the unsigned `.exe` as your regular user, choose a startup mode and open Viffr from Start. Upgrades default to keeping your current setting. |
+| Ubuntu | Run `uname -m` to check your processor. Choose x64 for `x86_64` or ARM64 for `aarch64`. In the download folder run `sudo apt install ./viffr-desktop-0.1.0-alpha.6-linux-*.deb`, then open Viffr from Applications as your regular user. |
 
 On the dashboard, select **+ New workspace**, name your project and open a shell or an installed agent. Closing the window leaves terminals running while the computer stays on and the user session remains active.
+
+**Windows startup** · Use Personal on a PC you sign into every day. For
+Always On, choose a trusted PC, open Desktop and approve Task Scheduler.
+Enter your Windows password in the Windows prompt. A PIN won't work.
+Save work before restarting to test the change. Rebooting ends live terminals.
+Keep the PC awake and set up remote access separately. Other local users
+may have access while you're signed out. Press **Alt** in Desktop and choose
+**Viffr → Windows startup** to switch modes. [Windows startup guide](https://github.com/dkosawa/viffr/blob/v0.1.0-alpha.6/docs/windows-hosting.md#windows-startup-modes).
 
 ### Install a standalone archive
 
@@ -75,7 +83,7 @@ For the headless package, add the machine from your other dashboard.
 
 ### Verify your download
 
-Download the matching `.sha256` file from the [release page](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.5) into the same folder. Replace `FILE` with the full name of the installer or archive, including its extension.
+Download the matching `.sha256` file from the [release page](https://github.com/dkosawa/viffr-releases/releases/tag/v0.1.0-alpha.6) into the same folder. Replace `FILE` with the full name of the installer or archive, including its extension.
 
 - On Linux, run `sha256sum -c FILE.sha256`.
 - On macOS, run `shasum -a 256 -c FILE.sha256`.
@@ -86,12 +94,12 @@ If the hashes differ, discard that download.
 ### Already have Viffr?
 
 **Desktop** · Back up important work, close the old Desktop window and install
-Alpha 5. Open Viffr and leave the window open until the dashboard appears.
+Alpha 6. Open Viffr and leave the window open until the dashboard appears.
 Desktop checks your registered full service and upgrades an older release,
 even when it is already running. Other devices may briefly disconnect.
 
 Open **Dashboard settings → About** and check that Viffr Service and Viffr
-Desktop both show `0.1.0-alpha.5`. Keep previous release folders in place
+Desktop both show `0.1.0-alpha.6`. Keep previous release folders in place
 for the launcher and running terminals. If the new service fails to start,
 Desktop tries to restore the previous release.
 
