@@ -87,19 +87,28 @@ enables remote access. Set up [private access](remote-machines.md) separately
 and keep the PC awake. For Tailscale, [enable unattended mode](https://tailscale.com/kb/1088/run-unattended)
 on Windows if you need to reach the machine before signing in.
 
-1. Choose **Always On** and launch Viffr as your regular user. Confirm **Set up
-   Always On** in Desktop. Approve the administrator prompt for Windows Task Scheduler.
-2. Enter the **Windows account password** in the separate Windows prompt. A
-   Hello PIN cannot be used here. Windows manages the task credentials.
-   Viffr never reads them. Passwordless accounts and policies that prohibit
-   batch logon may require Personal mode.
-3. Wait for Desktop to confirm the change. Save your work and restart the PC
-   when convenient. A restart ends live terminals in both modes. Switching the
-   startup setting leaves the current service running.
-4. At the Windows sign-in screen, use a previously connected device to open
-   your private dashboard URL and start a new terminal. Check the same terminal
-   again after signing in and signing out. Tools that require a desktop prompt
-   or mapped drives may behave differently before sign-in.
+Choose **Always On** in the installer and open Desktop as your regular user.
+Approve Windows Task Scheduler and enter your **Windows account password**
+in the Windows prompt. A Hello PIN won't work. Windows manages the credentials.
+Viffr never reads them. Passwordless accounts and policies that prohibit batch
+logon may require Personal mode.
+
+In Desktop builds after Alpha 6, the installer choice is enough. Desktop
+restarts just the local Viffr service, checks the dashboard and verifies that
+the scheduled task is running. **No Windows restart is required.** Connected
+devices may briefly reconnect. Terminals started before the switch can still
+belong to your sign-in session and end at sign-out. Start new terminals after
+the switch for unattended work.
+
+If activation fails, Desktop tries to restore access in your current session
+and reports the problem. Open **Viffr → Windows startup** to retry or return
+to Personal. An idle Always On task from Alpha 6 can also be started here.
+The original Alpha 6 installer schedules the change for the next boot.
+
+To test boot startup later, save work before restarting Windows. A reboot ends
+live terminals. At the sign-in screen, open your private dashboard from a
+previously connected device. Tools that need desktop prompts or mapped drives
+may behave differently before sign-in.
 
 The scheduled task is named `Viffr-AlwaysOn-<Windows user SID>`. You can inspect
 its Last Run Result in Task Scheduler. The task uses limited permissions and

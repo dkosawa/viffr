@@ -18,6 +18,8 @@ test('Windows setup explains both modes and treats existing installations and si
   assert.match(source, /Personal .*Start when I sign in/);
   assert.match(source, /Always On .*Start when Windows boots/);
   assert.match(source, /administrator approval and your Windows password/);
+  assert.match(source, /Other local users may access your terminals/);
+  assert.match(source, /No reboot needed/);
   assert.match(source, /Keep my current startup setting/);
   assert.match(source, /\$ViffrChoice != ""/);
   assert.doesNotMatch(source, /ExecShell|RunAs|schtasks/i);

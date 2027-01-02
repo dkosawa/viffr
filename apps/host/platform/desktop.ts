@@ -9,7 +9,9 @@ import { dirname, isAbsolute, join, resolve, win32 } from 'node:path';
 import { promisify } from 'node:util';
 import { distributionLayout, releaseTarget } from './distribution.ts';
 import type { ServiceConfig } from '../service/config.ts';
-export { takeStartupChoice, configureStartup, usesBootTask } from './windows-startup.ts';
+import { recoverPersonal } from './windows-service.ts';
+import { bootTaskRunning, configureStartup, type WindowsStartup } from './windows-startup.ts';
+export { takeStartupChoice, configureStartup, usesBootTask, bootTaskRunning } from './windows-startup.ts';
 export { servicePaths } from './service.ts';
 import { servicePaths } from './service.ts';
 
@@ -112,7 +114,7 @@ export function newerRelease(bundle: string, installed: string) {
 
 type Paths = ReturnType<typeof servicePaths>;
 
-function upgradeCandidate(paths: Paths, port: number, version: string) {
+function registeredRelease(paths: Paths, port: number) {
   try {
     if (desktopPlan(port, paths) !== 'start') return;
     const config = json(paths.config) as ServiceConfig;
@@ -122,13 +124,18 @@ function upgradeCandidate(paths: Paths, port: number, version: string) {
     const manifest = json(join(config.release, 'viffr-release.json'));
     if (manifest.version !== 1 || manifest.distribution !== 'full' || manifest.platform !== process.platform ||
         manifest.arch !== process.arch || manifest.dataVersion !== 1 || manifest.runtimeProtocol !== 1 ||
-        typeof manifest.releaseVersion !== 'string' || !newerRelease(version, manifest.releaseVersion)) return;
+        typeof manifest.releaseVersion !== 'string') return;
     return { config, release: config.release, version: manifest.releaseVersion as string };
   } catch {
     // A missing or incomplete registration must not interfere with opening a
     // separately started dashboard. ensureService handles offline diagnostics.
     return;
   }
+}
+
+function upgradeCandidate(paths: Paths, port: number, version: string) {
+  const previous = registeredRelease(paths, port);
+  return previous && newerRelease(version, previous.version) ? previous : undefined;
 }
 
 // Ask through the dashboard so no host credentials ever go to a selected port.
@@ -158,7 +165,7 @@ function runLauncher(command: string, args: string[]) {
   return new Promise<void>((resolve, reject) => {
     const child = spawn(command, args, { windowsHide: true, stdio: 'ignore', timeout: 300000 });
     child.once('error', reject);
-    child.once('exit', code => code === 0 ? resolve() : reject(new Error('The Viffr launcher could not switch releases. Check the service logs.')));
+    child.once('exit', code => code === 0 ? resolve() : reject(new Error('The Viffr launcher failed. Check the service logs.')));
   });
 }
 
@@ -171,6 +178,10 @@ async function activate(paths: Paths, directory: string, port: number, hostId: s
     if (process.platform !== 'darwin' || json(paths.config).release !== directory) throw error;
     await runLauncher(paths.command, ['start']);
   }
+  await waitForService(port, hostId, expected, legacy);
+}
+
+async function waitForService(port: number, hostId: string | undefined, expected: string, legacy = false) {
   const deadline = Date.now() + 30000;
   for (;;) {
     try {
@@ -181,6 +192,66 @@ async function activate(paths: Paths, directory: string, port: number, hostId: s
       if (Date.now() >= deadline) throw error;
       await delay(250);
     }
+  }
+}
+
+const startupOperations = { managedStatus, configureStartup, bootTaskRunning, runLauncher, waitForService, recoverPersonal };
+
+// Apply the installer or native menu choice only to the identified local
+// service. Never send a stop request to a dashboard port or an SSH tunnel.
+export async function applyDesktopStartup(port: number, mode: WindowsStartup, progress?: (message: string) => void,
+  overrides: Partial<typeof startupOperations & { paths: Paths }> = {}) {
+  const operations = { paths: servicePaths(), ...startupOperations, ...overrides };
+  const { paths } = operations;
+  const previous = registeredRelease(paths, port);
+  if (!previous) throw new Error('Open the dashboard for the installed local Viffr service first.');
+  const { config, version, release } = previous;
+  const state = join(config.dataDirectory, 'workspace-state.json');
+  // A new host creates its ID lazily on the first catalog request. Read the
+  // ID from the registered data directory, never from an untrusted response.
+  if (!present(state)) {
+    const response = await fetch(`http://127.0.0.1:${port}/api/workspace-state/catalog`, {
+      headers: { 'x-workspace-client': '1' }, redirect: 'error', signal: AbortSignal.timeout(5000),
+    });
+    await response.body?.cancel();
+    if (!response.ok || !present(state)) throw new Error('Could not identify the local Viffr installation.');
+  }
+  const hostId: string = json(state).hostId;
+  const unchanged = () => {
+    const current = registeredRelease(paths, port);
+    if (!current || current.version !== version || JSON.stringify(current.config) !== JSON.stringify(config) ||
+        json(state).hostId !== hostId) throw new Error('The local Viffr installation changed. Check the startup setting again.');
+  };
+  const identify = async () => {
+    if (typeof hostId !== 'string' || !hostId || await operations.managedStatus(port, hostId) !== version)
+      throw new Error('The open dashboard does not match the installed Viffr service.');
+    unchanged();
+  };
+  await identify();
+  const boot = mode === 'always-on';
+  progress?.(boot ? 'Approve Windows startup and enter your Windows password in the Windows prompt…' : 'Approve changing to Personal mode…');
+  await operations.configureStartup(paths, mode);
+  // Approval can take minutes. Recheck ownership before the launcher does
+  // its authenticated shutdown. Existing keepers are left in place.
+  await identify();
+  if (boot && await operations.bootTaskRunning(paths)) return;
+  progress?.(boot ? 'Starting Always On and checking your dashboard…' : 'Starting Personal mode and checking your dashboard…');
+  unchanged();
+  try {
+    await operations.runLauncher(paths.command, ['restart']);
+    await operations.waitForService(port, hostId, version);
+    if (boot && !await operations.bootTaskRunning(paths)) throw new Error('Windows did not keep the Always On task running.');
+  } catch (error) {
+    unchanged();
+    progress?.('Checking whether Viffr can run in your current Windows session…');
+    try {
+      await operations.recoverPersonal(paths, { configFile: paths.config, dataDirectory: config.dataDirectory,
+        hostPort: config.hostPort, source: release });
+      await operations.waitForService(port, hostId, version);
+    } catch (recovery) {
+      throw new Error(`Could not reconnect to Viffr. Check the service logs. ${String(recovery)}`);
+    }
+    throw new Error(`Your dashboard is available, but the startup switch could not be verified. ${String(error)}`);
   }
 }
 

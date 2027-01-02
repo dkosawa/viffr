@@ -4,7 +4,7 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, session, shel
 import { dirname, join, normalize, relative, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { bundledPage, canNavigate, isBundled, isExternal, isService, microphoneRequest, serviceUrl, validatePort } from './policy.mjs';
-import { connectLocal } from './probe.mjs';
+import { check, connectLocal } from './probe.mjs';
 
 // Package verification must work without a display or a running service.
 if (process.argv.includes('--describe')) {
@@ -46,38 +46,47 @@ function confirmUnsavedClose(event) {
 const setupModule = join(process.resourcesPath, 'desktop-service.mjs');
 const windowsInstaller = process.platform === 'win32' && app.isPackaged && existsSync(setupModule);
 let startupBusy = false;
-async function chooseStartup(installer = false) {
-  if (!windowsInstaller || startupBusy) return;
+async function chooseStartup(progress) {
+  if (!windowsInstaller || startupBusy || !selectedPort) return;
   startupBusy = true;
   try {
-    const { servicePaths, takeStartupChoice, configureStartup, usesBootTask } = await import(pathToFileURL(setupModule).href);
+    const { servicePaths, takeStartupChoice, configureStartup, usesBootTask, bootTaskRunning, applyDesktopStartup } =
+      await import(pathToFileURL(setupModule).href);
     const paths = servicePaths();
-    const requested = installer ? await takeStartupChoice() : undefined;
+    const installer = !!progress;
+    let requested = installer ? await takeStartupChoice() : undefined;
     if (installer && (!requested || (requested === 'personal' && !usesBootTask(paths)))) return;
     const current = await configureStartup(paths, 'status');
-    if (requested === current) return;
-    const boot = current === 'personal';
-    const choice = await dialog.showMessageBox(window, {
-      type: boot ? 'warning' : 'question',
-      message: boot ? 'Switch from Personal to Always On?' : 'Switch from Always On to Personal?',
-      detail: [
-        'Personal starts Viffr when you sign in. Signing out can end your sessions.',
-        'Always On starts Viffr at boot under your Windows account and stays available after sign-out. Use only on a trusted PC. Other local users may be able to access your workspaces and terminals.',
-        boot ? 'Approve Task Scheduler, then enter your Windows account password in the separate Windows prompt. A PIN won’t work. Windows stores the credentials for this task.' :
-          'Windows will ask for approval to remove the boot task. Your current service stays running.',
-        'The change takes effect at the next restart. Remote access still requires a separate connection and an awake PC.',
-      ].join('\n\n'),
-      buttons: [boot ? 'Set up Always On' : 'Use Personal', 'Cancel'], defaultId: 1, cancelId: 1,
-    });
-    if (choice.response !== 0) return;
-    await configureStartup(paths, boot ? 'always-on' : 'personal');
-    await dialog.showMessageBox(window, {
-      message: boot ? 'Always On is scheduled for the next Windows boot.' : 'Personal mode will start at your next sign-in.',
-      detail: 'Save your work before restarting. Restarting Windows ends live terminal sessions.',
+    if (requested === 'personal' && current === 'personal') return;
+    // The installer already explained the choice. The menu needs its own
+    // confirmation, including a way to activate an idle Alpha 6 boot task.
+    if (!installer) {
+      const boot = current === 'always-on';
+      const idle = boot && !await bootTaskRunning(paths);
+      const buttons = idle ? ['Start Always On now', 'Use Personal', 'Cancel'] :
+        [boot ? 'Use Personal' : 'Set up Always On', 'Cancel'];
+      const choice = await dialog.showMessageBox(window, {
+        type: boot ? 'question' : 'warning',
+        message: idle ? 'Always On is scheduled but inactive.' : boot ? 'Switch to Personal?' : 'Switch to Always On?',
+        detail: [
+          'Personal starts when you sign in. Always On also runs while signed out. Use it only on a trusted PC. Other local users may be able to access your terminals.',
+          !boot ? 'Approve Windows startup and enter your Windows password in the Windows prompt. A PIN won’t work.' :
+            'Switching to Personal requires Windows approval.',
+          'Viffr reconnects automatically. No Windows restart is needed. Keep your PC awake for remote access.',
+        ].join('\n\n'),
+        buttons, defaultId: buttons.length - 1, cancelId: buttons.length - 1,
+      });
+      if (choice.response === buttons.length - 1) return;
+      requested = boot && !(idle && choice.response === 0) ? 'personal' : 'always-on';
+    }
+    await applyDesktopStartup(selectedPort, requested, progress);
+    if (!installer) await dialog.showMessageBox(window, {
+      message: requested === 'always-on' ? 'Always On is running.' : 'Personal mode is running.',
+      detail: 'Your dashboard is ready. No Windows restart is needed.',
     });
   } catch (error) {
     await dialog.showMessageBox(window, { type: 'warning', message: 'Couldn’t confirm Windows startup settings',
-      detail: (error instanceof Error ? error.message : String(error)) + '\n\nYou can still use Desktop. Press Alt and choose Viffr → Windows startup to try again.' });
+      detail: (error instanceof Error ? error.message : String(error)) + '\n\nPress Alt and choose Viffr → Windows startup to try again.' });
   } finally { startupBusy = false; }
 }
 
@@ -184,7 +193,11 @@ else {
         };
         await openLocal(validatePort(port), progress);
         selectedPort = port;
-        await chooseStartup(true);
+        if (windowsInstaller) {
+          await chooseStartup(progress);
+          // A failed handoff must leave Retry available on the connection screen.
+          await check(port);
+        }
         return { url: serviceUrl(port) };
       } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }
       finally { connecting = false; }

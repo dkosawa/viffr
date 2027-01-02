@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 const [parent, resources, version, directory, node] = process.argv.slice(2);
 assert.equal(process.platform, 'win32');
 assert.equal(process.env.LOCALAPPDATA, parent);
-const { upgradeService, managedStatus } = await import(pathToFileURL(join(resources, 'desktop-service.mjs')).href);
+const { upgradeService, managedStatus, applyDesktopStartup } = await import(pathToFileURL(join(resources, 'desktop-service.mjs')).href);
 const root = join(parent, 'Viffr');
 const configFile = join(root, 'config', 'service.json');
 const launcher = join(root, 'bin', 'viffr.exe');
@@ -46,6 +46,12 @@ try {
     assert.equal(response.status, 200);
     return response.json();
   };
+  // Test a real restart and identity check before the first catalog load.
+  // Never register or delete a task on the runner's Windows account.
+  await applyDesktopStartup(webPort, 'personal', console.log, {
+    configureStartup: async () => 'personal',
+  });
+  console.log('Verified immediate Desktop service restart without rebooting Windows.');
   const { hostId } = await catalog();
   assert.ok(hostId);
   assert.equal(await managedStatus(webPort, hostId), old);

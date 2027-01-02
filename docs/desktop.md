@@ -34,6 +34,8 @@ Keep that copy in place. Removing Desktop leaves the service installed.
 
 On Windows, choose **Personal** for sign-in startup or **Always On** for
 boot startup on a trusted PC. Open Desktop after installing to finish setup.
+In builds after Alpha 6, approve the Windows prompts and Desktop applies the
+choice immediately. It reconnects automatically without rebooting Windows.
 Press **Alt** and select **Viffr → Windows startup** to change it later.
 See [Windows startup modes](windows-hosting.md#windows-startup-modes).
 

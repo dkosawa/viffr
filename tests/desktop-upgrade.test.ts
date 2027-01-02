@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { connectLocal } from '../apps/desktop/src/probe.mjs';
-import { newerRelease, upgradeService } from '../apps/host/platform/desktop.ts';
+import { applyDesktopStartup, newerRelease, upgradeService } from '../apps/host/platform/desktop.ts';
 import { servicePaths } from '../apps/host/platform/service.ts';
 
 test('Desktop compares only supported numeric releases and never downgrades', () => {
@@ -140,4 +140,85 @@ test('a stopped older service upgrades before the normal start path', async t =>
   put(paths.config, { ...config, webPort, hostPort });
   assert.equal(await upgradeService('', '0.1.0-alpha.4', webPort!, false, undefined, ops), true);
   assert.deepEqual(events, ['extract', directory]);
+});
+
+function startupFixture(t: TestContext) {
+  const { paths, config, manifest, events, put } = fixture(t);
+  const operations = {
+    paths,
+    managedStatus: async (port: number, hostId?: string) => {
+      assert.equal(port, config.webPort);
+      assert.equal(hostId, 'machine');
+      events.push('identify');
+      return manifest.releaseVersion;
+    },
+    configureStartup: async (_paths: typeof paths, mode: 'personal' | 'always-on' | 'status') => {
+      events.push(mode);
+      return mode === 'always-on' ? 'always-on' as const : 'personal' as const;
+    },
+    runLauncher: async (command: string, args: string[]) => {
+      assert.equal(command, paths.command);
+      assert.deepEqual(args, ['restart']);
+      events.push('restart');
+    },
+    bootTaskRunning: async () => {
+      events.push('task');
+      return events.includes('restart');
+    },
+    waitForService: async (port: number, id: string | undefined, version: string) => {
+      assert.deepEqual([port, id, version], [config.webPort, 'machine', manifest.releaseVersion]);
+      events.push('ready');
+    },
+    recoverPersonal: async () => { events.push('recover'); },
+  };
+  const apply = (mode: 'personal' | 'always-on' = 'always-on') =>
+    applyDesktopStartup(config.webPort, mode, undefined, operations);
+  return { apply, operations, events, put, paths, config };
+}
+
+test('Desktop switches an idle boot task immediately and verifies both the dashboard and scheduler', async t => {
+  const { apply, events } = startupFixture(t);
+  await apply();
+  assert.deepEqual(events, ['identify', 'always-on', 'identify', 'task', 'restart', 'ready', 'task']);
+  events.length = 0;
+  await apply('personal');
+  assert.deepEqual(events, ['identify', 'personal', 'identify', 'restart', 'ready']);
+});
+
+test('Desktop leaves an active boot task alone and does not stop the host on cancellation', async t => {
+  const { operations, apply, events } = startupFixture(t);
+  operations.bootTaskRunning = async () => true;
+  await apply();
+  assert.deepEqual(events, ['identify', 'always-on', 'identify']);
+  events.length = 0;
+  operations.configureStartup = async () => { throw new Error('declined'); };
+  await assert.rejects(apply(), /declined/);
+  assert.deepEqual(events, ['identify']);
+});
+
+test('startup changes reject another dashboard or changed installation before restart', async t => {
+  const { operations, apply, events, put, paths, config } = startupFixture(t);
+  const identify = operations.managedStatus;
+  operations.managedStatus = async () => 'some other release';
+  await assert.rejects(apply(), /does not match/);
+  assert.deepEqual(events, []);
+  operations.managedStatus = identify;
+  operations.configureStartup = async () => {
+    put(paths.config, { ...config, hostPort: 6111 });
+    return 'always-on';
+  };
+  await assert.rejects(apply(), /installation changed/);
+  assert.deepEqual(events, ['identify', 'identify']);
+});
+
+test('failed activation attempts local recovery and never reports unverified Always On success', async t => {
+  const { operations, apply, events } = startupFixture(t);
+  operations.bootTaskRunning = async () => false;
+  await assert.rejects(apply(), /dashboard is available.*did not keep/);
+  assert.deepEqual(events.slice(-3), ['ready', 'recover', 'ready']);
+  operations.runLauncher = async () => { throw new Error('could not launch'); };
+  await assert.rejects(apply(), /dashboard is available.*could not launch/);
+  assert.deepEqual(events.slice(-2), ['recover', 'ready']);
+  operations.recoverPersonal = async () => { throw new Error('offline'); };
+  await assert.rejects(apply(), /Could not reconnect.*offline/);
 });

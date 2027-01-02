@@ -96,10 +96,21 @@ export async function windowsServiceManager(action: 'daemon-reload' | 'enable' |
     }
     throw new Error('The Always On task did not start Viffr. Check Task Scheduler and your Windows account password.');
   }
+  return startPersonal(paths, context, process.execPath, [paths.launcher, 'run', '--config', context.configFile]);
+}
+
+// Desktop runs inside Electron. Use the registered native launcher for a
+// one-time fallback without changing the user's scheduled task or its password.
+export async function recoverPersonal(paths: Paths, context: WindowsServiceContext) {
+  if (await running(context)) return;
+  await startPersonal(paths, context, paths.command, ['run']);
+}
+
+async function startPersonal(paths: Paths, context: WindowsServiceContext, executable: string, args: string[]) {
   windowsPrivatePath(paths.logs, 'ensure-private-directory', context.source);
   const log = openSync(join(paths.logs, 'server.log'), 'a');
   try {
-    const child = spawn(process.execPath, [paths.launcher, 'run', '--config', context.configFile], {
+    const child = spawn(executable, args, {
       detached: true, windowsHide: true, stdio: ['ignore', log, log], env: process.env,
     });
     let failed: Error | undefined;

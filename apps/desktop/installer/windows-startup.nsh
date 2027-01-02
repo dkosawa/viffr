@@ -25,7 +25,7 @@
     Pop $0
     ${NSD_CreateRadioButton} 0 41u 100% 12u "Always On  -  Start when Windows boots"
     Pop $ViffrBoot
-    ${NSD_CreateLabel} 11u 55u 95% 38u "For a dedicated PC you trust. Access Viffr before sign-in and after sign-out. Open Desktop to finish setup with administrator approval and your Windows password."
+    ${NSD_CreateLabel} 11u 55u 95% 38u "For a trusted PC. Runs while signed out. Other local users may access your terminals. Desktop needs administrator approval and your Windows password (no PIN)."
     Pop $0
 
     ${If} ${FileExists} "$LOCALAPPDATA\Viffr\config\service.json"
@@ -47,7 +47,7 @@
       ${EndIf}
       ${NSD_Check} $ViffrPersonal
     ${EndIf}
-    ${NSD_CreateLabel} 0 113u 100% 28u "Both modes require an awake PC. Remote access needs its own setup. Restarting Windows ends live terminals."
+    ${NSD_CreateLabel} 0 113u 100% 28u "Open Desktop to apply your choice. No reboot needed. Keep this PC awake and set up remote access separately."
     Pop $0
     nsDialogs::Show
   FunctionEnd

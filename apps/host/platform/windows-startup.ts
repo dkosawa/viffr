@@ -135,6 +135,10 @@ if ($mode -eq 'personal' -and $task) {
 }
 if ($task) {
   if (!$task.Enabled -or !$task.Definition.Triggers.Item(1).Enabled) { throw 'The Viffr boot task is disabled in Windows Task Scheduler.' }
+  if ($mode -eq 'active') {
+    # A registered boot task may still be idle on an Alpha 6 upgrade.
+    if ($task.State -ne 4) { 'idle'; return }
+  }
   if ($mode -eq 'start') {
     # An authenticated host shutdown may finish before the previous task exits.
     for ($i = 0; $i -lt 50 -and $task.State -eq 4; $i++) { Start-Sleep -Milliseconds 100 }
@@ -148,15 +152,22 @@ if ($task) {
 
 // Pass only a fixed program to PowerShell. Its data comes through the local
 // process environment. schtasks prompts in its own Windows console.
-async function schedulerCommand(paths: Paths, action: WindowsStartup | 'status' | 'start' | 'validate') {
+async function schedulerCommand(paths: Paths, action: WindowsStartup | 'status' | 'start' | 'active' | 'validate') {
   const tool = systemTool('WindowsPowerShell\\v1.0\\powershell.exe');
   const { stdout } = await exec(tool, ['-NoProfile', '-NonInteractive', '-Command', scheduler], {
     env: { ...process.env, VIFFR_STARTUP_DIR: dirname(paths.launcher), VIFFR_STARTUP_EXE: paths.command, VIFFR_STARTUP_ACTION: action },
-    windowsHide: true, timeout: action === 'status' || action === 'start' ? 20000 : 300000,
+    windowsHide: true, timeout: action === 'personal' || action === 'always-on' ? 300000 : 20000,
   }).catch((error: Error & { stderr?: string }) => {
     throw new Error(error.stderr?.trim().split(/\r?\n/)[0] || 'Windows Task Scheduler could not confirm the startup setting.');
   });
   return stdout.trim();
+}
+
+export async function bootTaskRunning(paths: Paths) {
+  const state = await schedulerCommand(paths, 'active');
+  if (state === 'idle' || state === 'personal') return false;
+  if (state !== 'always-on') throw new Error('Unexpected Windows Task Scheduler response.');
+  return true;
 }
 
 export async function validateBootTask(paths: Paths) {
